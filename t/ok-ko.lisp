@@ -10,7 +10,7 @@
      (lol:defaxiom! set :*)
      (lol:defaxiom! el (-> ((_ set)) :*))
      (lol:defsym! appl
-         (=> (s set)
-             (x (el s))
-             (p (-> ((_ (el s))) (el s)))
+         (=> ((s set)
+              (x (el s))
+              (p (-> ((_ (el s))) (el s))))
              (p x))))))
