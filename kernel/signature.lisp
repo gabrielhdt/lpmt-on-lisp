@@ -172,7 +172,7 @@ is `nil', all rules are fetched."
   (flet ((of-decls (decls)
            (remove-if (lambda (d)
                         (or (not (typep d 'rule-decl))
-                            (not (eqs (slot-value d 'op) name))))
+                            (and name (not (eqs (slot-value d 'op) name)))))
                       decls)))
     (with-slots (table decls) sig
       (let* ((dep-decls (mapcar #'cdr table))
