@@ -3,6 +3,13 @@ image: alpine
 stages:
   - test
 
+cache:
+  key:
+    files:
+      - lpmt-on-lisp.asd
+  paths:
+    - ~/quicklisp/
+
 test:
   stage: test
   before_script:
