@@ -19,7 +19,7 @@
 
 (define-test infer
   :depends-on (scope whnf)
-  (let* ((sig nil)
+  (let* ((sig (make-signature))
          (sig (add-sig sig 'I 'star))
          (idI (scope '(:=> x I x)))
          (id-ty (scope '(:-> x I I))))
