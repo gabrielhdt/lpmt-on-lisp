@@ -1,0 +1,21 @@
+# Changelog
+
+This project adheres to [Semantic versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1] -- 2021-08-02
+
+### Added
+
+Initial version,
+- Three packages defined,
+  - `kernel`: defines type inference (and checking), normalisation and
+    signature management
+  - `scope`: allows to create kernel terms easily using lisp expressions,
+  - `commands`: provide a DSL to add axioms and definitions to a signature.
+    Currently three commands are available, `defaxiom` to declare a new axiom
+    (a non interpreted symbol), `defsym` to declare a symbol defined by a term
+    and `defrule` to declare a rewrite rule.
+- Tests in the `t/` folder
+- An example of the encoding of Simple Type Theory in `examples/`.

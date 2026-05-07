@@ -1,7 +1,7 @@
 (asdf:defsystem "lpmt-on-lisp"
   :description "An implementation of lambdaPi calculus modulo on top of Common
 Lisp"
-  :version "0.0.1"
+  :version "0.1"
   :author "Gabriel Hondet"
   :license "BSD"
   :in-order-to ((asdf:test-op (asdf:test-op "lpmt-on-lisp/tests")))
