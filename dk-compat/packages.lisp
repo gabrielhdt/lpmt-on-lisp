@@ -3,7 +3,7 @@
 (defpackage :dk-parser
   (:documentation "Provide a parser that transform Dedukti entries to Lisp
 forms.")
-  (:use #:cl #:utilities)
+  (:use #:cl #:lpmt-on-lisp.utilities)
   (:export #:dk-parse))
 
 (defpackage :cli
