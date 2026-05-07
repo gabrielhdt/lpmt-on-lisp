@@ -28,7 +28,7 @@ Lisp"
   :version "0.1"
   :author "Gabriel Hondet"
   :license "BSD"
-  :depends-on ("esrap" "lpmt-on-lisp" "unix-opts")
+  :depends-on ("cl-ppcre" "cl-lex" "yacc" "lpmt-on-lisp" "unix-opts")
   :components
   ((:module "dk-compat"
     :serial t
