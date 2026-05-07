@@ -1,16 +1,14 @@
 (in-package :common-lisp-user)
 
-(defpackage :terms/tests
+(defpackage :kernel/tests
   (:use
    #:cl #:parachute #:utilities
-   #:terms #:signature #:evaluation #:typing #:scope #:commands))
-
-(defpackage :matching/tests
-  (:use #:cl #:utilities #:terms #:matching #:parachute))
-
-(defpackage :signature/tests
-  (:use #:cl #:parachute #:utilities #:signature))
+   #:terms #:signature #:matching #:evaluation #:typing #:scope #:commands))
 
 (defpackage :commands/tests
   (:use #:cl #:utilities #:signature #:evaluation #:commands #:parachute))
 
+(defpackage :miscellaneous/tests
+  (:use #:cl #:parachute #:utilities
+        #:terms #:signature #:matching #:evaluation #:typing
+        #:scope #:commands))

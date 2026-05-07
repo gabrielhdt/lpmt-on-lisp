@@ -39,14 +39,11 @@ Dedukti or in Lisp."
   :pathname "t/"
 	:serial t
   :components ((:file "packages")
-	             (:file "terms")
-               (:file "matching")
-               (:file "signature")
+               (:file "kernel")
                (:file "commands"))
   :perform (asdf:test-op
             (op c)
             (uiop:symbol-call :parachute :test
-                              '(:terms/tests
-                                :matching/tests
-                                :signature/tests
-                                :commands/tests))))
+                              '(:kernel/tests
+                                :commands/tests
+                                :miscellaneous/tests))))
