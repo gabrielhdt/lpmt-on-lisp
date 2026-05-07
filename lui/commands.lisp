@@ -55,8 +55,8 @@ if not given). If the type PTY is not given, it is inferred."
         (ty (if pty (scope pty))))
     `(if (and ,ty (typecheck* ,sig nil ,te ,ty))
          (add-sig ,sig ',sym ,ty ,te)
-         (aif (infer ,sig nil ,te)
-              (if (or (box-p it) (star-p it))
+         (aif (infer* ,sig nil ,te)
+              (if (infer-sort ,sig nil it)
                   (add-sig ,sig ',sym it ,te))))))
 
 (defmacro defsym! (sym pte &optional pty (sig '*signature*))

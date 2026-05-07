@@ -53,7 +53,7 @@ contain types and rewrite rules.")
   (:documentation "Typing algorithms.")
   (:use #:cl #:utilities #:terms #:signature #:evaluation)
   (:export
-   #:context #:context-p #:convertible-p #:infer #:typecheck
+   #:context #:context-p #:convertible-p #:infer #:typecheck #:infer-sort
 
    ;; Conditions raised when infer or typecheck fails
    #:box-not-typable #:sort-expected #:not-convertible #:prod-expected
