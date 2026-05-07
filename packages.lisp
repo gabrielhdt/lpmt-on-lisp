@@ -26,7 +26,7 @@
    #:appl-head #:appl-tail #:destructuring-appl
 
    ;; Functions
-   #:shift #:substit))
+   #:shift #:substit #:pp-term))
 
 (defpackage :signature
   (:documentation "Define and interact with signatures of symbols. Signatures
