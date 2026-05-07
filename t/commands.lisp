@@ -20,7 +20,7 @@
       (with-shuffling
         (true sig)
         (true (signature-p sig))
-        (is equalp (whnf sig #[idI x]) 'x))))
+        (is equalp (whnf sig (eval #[idI x])) 'x))))
 
 (define-test pairs
   (let* ((sig (make-signature))
@@ -30,5 +30,5 @@
          (sig (defaxiom our-car (-> _ Pair I) sig))
          (sig (defrule (our-car (our-cons ?x :_)) ?x sig)))
     (with-shuffling
-     (is equalp (whnf sig #[our-car (our-cons x x)]) 'x)
-     (isnt equalp (whnf sig #[our-car (our-cons x y)]) 'y))))
+     (is equalp (whnf sig (eval #[our-car (our-cons x x)])) 'x)
+     (isnt equalp (whnf sig (eval #[our-car (our-cons x y)])) 'y))))

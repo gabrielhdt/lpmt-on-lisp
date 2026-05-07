@@ -15,7 +15,8 @@ Lisp"
                  (:file "evaluation" :depends-on ("terms" "signature"))
                  (:file "typing"
                   :depends-on ("terms" "signature" "evaluation"))))
-   (:file "commands" :depends-on ("kernel"))))
+   (:file "scope" :depends-on ("kernel"))
+   (:file "commands" :depends-on ("kernel" "scope"))))
 
 (asdf:defsystem "lpmt-on-lisp/tests"
   :depends-on ("lpmt-on-lisp" "parachute")

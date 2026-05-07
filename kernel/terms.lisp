@@ -2,7 +2,7 @@
   (:use :cl :utilities)
   (:export
    :term :term-p
-   :box :box-p :star :star-p
+   :box-p :star-p
    :prod :make-prod :prod-p :prod-domain :prod-range
    :abst :make-abst :abst-p :abst-domain :abst-body
    :appl :make-appl :appl-p :appl-head :appl-tail
@@ -15,21 +15,19 @@
 (in-package :kernel)
 
 ;; The type of kinds. Sometimes called Kind.
-(intern "box")
-(defun box-p (thing) (eql 'box thing))
+(defun box-p (thing) (eql :box thing))
 
 ;; The type of types. Sometimes called Type.
-(intern "star")
-(defun star-p (thing) (eql 'star thing))
+(defun star-p (thing) (eql :star thing))
 
 (defstruct (prod (:constructor make-prod (domain range)))
   "Dependent (or not) product, also noted (Πx: D, R) or ((x: D) → R)."
-  (domain 'star :type term)
+  (domain :star :type term)
   (range 0 :type term))
 
 (defstruct (abst (:constructor make-abst (domain body)))
   "Abstraction (λx: D, B)"
-  (domain 'star :type term)
+  (domain :star :type term)
   (body 0 :type term))
 
 (defstruct (appl (:constructor make-appl (head tail)))
