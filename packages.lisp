@@ -26,7 +26,7 @@
 
    ;; Accessors
    #:index #:id #:module
-   #:domain #:body
+   #:bound #:domain #:body
    #:head #:tail
    #:destructuring-appl
 

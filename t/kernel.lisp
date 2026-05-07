@@ -22,8 +22,8 @@
       (make-appl (make-vari 0) (make-vari 2))
       (make-appl (make-vari 0) (make-vari 2)))
   (is eqs
-      (make-abst +star+ (make-vari 0))
-      (make-abst +star+ (make-vari 0))))
+      (make-abst "x" +star+ (make-vari 0))
+      (make-abst "x" +star+ (make-vari 0))))
 
 (parachute:define-test substitution
   :parent term
@@ -34,8 +34,9 @@
           #%(foo foo)
           (substit x1 #%foo (make-appl #%foo x1)))
       (is eqs
-          (make-appl #%foo (make-abst x2 (make-appl #%foo #%foo)))
-          (substit x1 #%foo (make-appl x1 (make-abst x2 (make-appl #%foo x2))))))))
+          (make-appl #%foo (make-abst "x2" x2 (make-appl #%foo #%foo)))
+          (substit x1 #%foo
+                   (make-appl x1 (make-abst "x2" x2 (make-appl #%foo x2))))))))
 
 (parachute:define-test match-suite
   (true (pvarp #%?x))
