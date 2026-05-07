@@ -8,12 +8,16 @@
   ((:file "utilities")
    (:module "kernel"
     :depends-on ("utilities")
-    :components ((:file "terms")))
+    :components ((:file "terms")
+                 (:file "signature" :depends-on ("terms"))
+                 (:file "evaluation" :depends-on ("terms" "signature"))
+                 (:file "typing"
+                  :depends-on ("terms" "signature" "evaluation"))))
    (:file "commands" :depends-on ("kernel"))))
 
 (defsystem "lambdacl/tests"
   :depends-on ("lambdacl" "fiveam")
   :pathname "t/"
   :components ((:file "terms")
-               (:file "church"))
+               (:file "commands"))
   :perform (test-op (o c) (symbol-call :fiveam '#:run!)))
