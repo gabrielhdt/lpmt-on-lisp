@@ -76,17 +76,17 @@
   (entry
    (|def| id |:| term (lambda (def id c ty)
                         (declare (ignore def c))
-                        `(commands:defaxiom! ,id ,ty)))
+                        `(lpmt-on-lisp:defaxiom! ,id ,ty)))
    (id |:| term (lambda (id c ty)
                   (declare (ignore c))
-                  `(commands:defaxiom! ,id ,ty)))
+                  `(lpmt-on-lisp:defaxiom! ,id ,ty)))
    (|def| id |:=| term (lambda (d id ce te)
                          (declare (ignore d ce))
-                         `(commands:defsym! ,id ,te)))
+                         `(lpmt-on-lisp:defsym! ,id ,te)))
    (|def| id |:| term |:=| term (lambda (d id co ty ce te)
                                   (declare (ignore d co ce))
-                                  `(commands:defsym! ,id ,te ,ty)))
-   (rules (lambda (rs) `(commands:defrules! () ,@rs))))
+                                  `(lpmt-on-lisp:defsym! ,id ,te ,ty)))
+   (rules (lambda (rs) `(lpmt-on-lisp:defrules! () ,@rs))))
 
   (term
    (|(| id |:| sterm |)| -> term #'term-parse-product)
