@@ -65,7 +65,15 @@ condition of type `typing-error'."))
 
 (defmethod infer (sig ctx (te vari))
   (declare (ignore sig))
-  (nth (index te) ctx))
+  ;; We need to shift the type as well because the variables that are in the
+  ;; type are indexed relatively to the context the type is declared in.
+  ;; For instance, if one typechecks
+  ;; (Set :*) (El: Set → :*) |- λs: Set, λx: El s, λP: (El s → El s). P x
+  ;; then it is encoded as
+  ;; (Set :*) (El: Set → :*) |- λ λ λ (0 1)
+  ;; where 0 : El 1 → El 1 and 1 : El 0
+  ;; Draw the typechecking tree and you'll understand
+  (shift (1+ (index te)) (nth (index te) ctx)))
 
 (defmethod infer (sig ctx (te name))
   (sig:find-name sig te))
