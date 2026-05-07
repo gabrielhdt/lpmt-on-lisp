@@ -1,18 +1,11 @@
-(defpackage :kernel
-  (:use :cl :utilities)
-  (:export
-   :term :term-p
-   :box-p :star-p
-   :prod :make-prod :prod-p :prod-domain :prod-range
-   :abst :make-abst :abst-p :abst-domain :abst-body
-   :appl :make-appl :appl-p :appl-head :appl-tail
-   :vari-p
-   :substit
-   :shift
-   :get-args
-   :add-args))
-
 (in-package :kernel)
+
+(export
+ '(term term-p box-p star-p
+   prod make-prod prod-p prod-domain prod-range
+   abst make-abst abst-p abst-domain abst-body
+   appl make-appl appl-p appl-head appl-tail
+   vari-p substit shift get-args add-args))
 
 ;; The type of kinds. Sometimes called Kind.
 (defun box-p (thing) (eql :box thing))

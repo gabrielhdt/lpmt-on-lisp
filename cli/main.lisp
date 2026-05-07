@@ -1,7 +1,3 @@
-(defpackage :cli
-  (:use :cl)
-  (:export :toplevel))
-
 (in-package :cli)
 
 ;; TODO error management: provide an `abort' restart

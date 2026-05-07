@@ -6,17 +6,18 @@ Lisp"
   :license "BSD"
   :in-order-to ((asdf:test-op (asdf:test-op "lpmt-on-lisp/tests")))
   :components
-  ((:file "utilities")
+  ((:file "packages")
+   (:file "utilities" :depends-on ("packages"))
    (:module "kernel"
-    :depends-on ("utilities")
+    :depends-on ("packages" "utilities")
     :components ((:file "terms")
                  (:file "signature" :depends-on ("terms"))
                  (:file "matching" :depends-on ("terms"))
                  (:file "evaluation" :depends-on ("terms" "signature"))
                  (:file "typing"
                   :depends-on ("terms" "signature" "evaluation"))))
-   (:file "scope" :depends-on ("kernel"))
-   (:file "commands" :depends-on ("kernel" "scope"))))
+   (:file "scope" :depends-on ("packages" "kernel"))
+   (:file "commands" :depends-on ("packages" "kernel" "scope"))))
 
 (asdf:defsystem "lpmt-on-lisp/cli"
   :description "A command line application to check LPMT specifications in
@@ -29,7 +30,8 @@ Dedukti or in Lisp."
   ((:module "cli"
     :serial t
     :components
-    ((:file "lisp-of-dk")
+    ((:file "packages")
+     (:file "lisp-of-dk")
      (:file "main")))))
 
 (asdf:defsystem "lpmt-on-lisp/tests"
