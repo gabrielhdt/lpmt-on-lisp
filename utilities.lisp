@@ -1,6 +1,6 @@
 (in-package :utilities)
 
-(proclaim '(inline singlep curry))
+(proclaim '(inline curry))
 
 (export '(mkstr symb singlep surplus
           aif awhen aand acond aif2 acond2

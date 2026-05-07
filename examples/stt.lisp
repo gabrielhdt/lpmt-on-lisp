@@ -8,10 +8,10 @@
 (defrule! (El (arr ?x ?y)) (-> x (El ?x) (El ?y))) ;Shallow encoding
 (defaxiom! i Set)
 (defaxiom! o Set)
-(defaxiom! Prf (-> _ (El o) :*))
-(defaxiom! impl (-> _ (El o) (-> _ (El o) (El o))))
+(defaxiom! Prf (-> (_ (El o)) :*))
+(defaxiom! impl (-> (_ (El o)) (_ (El o)) (El o)))
 (defrule! (Prf (impl ?x ?y)) (-> _ (Prf ?x) (Prf ?y)))
-(defaxiom! forall (-> x Set (-> y (-> z (El x) (El o)) (El o))))
+(defaxiom! forall (-> (x Set) (_ (-> z (El x) (El o))) (El o)))
 (defrule! (Prf (forall ?x ?p)) (-> h (El ?x) (Prf (?p h))))
 
 ;; A first theorem

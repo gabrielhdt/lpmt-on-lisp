@@ -44,6 +44,7 @@ Lisp"
   :serial t
   :components ((:file "packages")
                (:file "kernel")
+               (:file "scoping")
                (:file "commands")
                (:file "computation")
                (:file "patterns"))
@@ -51,5 +52,6 @@ Lisp"
             (o c)
             (symbol-call :parachute :test
                          '(:kernel/test
+                           :scope/test
                            :commands/test
                            :miscellaneous/test))))
