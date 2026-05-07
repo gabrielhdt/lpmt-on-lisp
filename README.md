@@ -32,14 +32,14 @@ the lisp syntax of the domain specific language and Dedukti syntax.
  LPMT | LPMT-on-Lisp | Dedukti
 ---|---|---
 `*` | `:star` or `:*` | `Type`
-`λ x : E, t` | `(=> (x E) t)` | `(x : E) => t`
-`Π x : E, T` | `(-> (x E) t)` | `(x : E) -> t`
+`λ x : E, t` | `(=> ((x E)) t)` | `(x : E) => t`
+`Π x : E, T` | `(-> ((x E)) t)` | `(x : E) -> t`
 `t u` | `(t u)` | `t u`
 `f ` | `f` | `f`
 
 Hence the grammar of terms is described by
 ```
-M, N ::= :* | x | f | (=> (x M)* N) | (-> (x M)* N) | (M N)
+M, N ::= :* | x | f | (=> ((x M)*) N) | (-> ((x M)*) N) | (M N)
 ```
 where `x` is a variable and `f` a constant of the signature.
 
