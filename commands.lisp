@@ -18,11 +18,11 @@
    ((or (eql pt :star) (eql pt :*)) 'star)
    ((and (symbolp pt) (position pt vars)) it) ;bound variable
    ((symbolp pt) pt)                          ;symbol of signature
-   ((and (listp pt) (keywordp (car pt)) (eql (car pt) :->))
+   ((and (listp pt) (symbolp (car pt)) (equalp (symbol-name (car pt)) "->"))
     (destructuring-bind (l id domain range) pt
       (declare (ignore l))
       (make-prod (scope domain vars) (scope range (cons id vars)))))
-   ((and (listp pt) (keywordp (car pt)) (eql (car pt) :=>))
+   ((and (listp pt) (symbolp (car pt)) (equalp (symbol-name (car pt)) "=>"))
     (destructuring-bind (l id domain body) pt
       (declare (ignore l))
       (make-abst (scope domain vars) (scope body (cons id vars)))))
