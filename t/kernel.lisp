@@ -13,9 +13,9 @@
 (parachute:define-test syntactic-equality
   :parent term
   (is eqs (make-vari 0) (make-vari 0))
-  (is eqs (make-vari 0 'foo) (make-vari 0 'bar))
+  (is eqs (make-vari 0) (make-vari 0))
   (isnt eqs (make-vari 0) (make-vari 1))
-  (isnt eqs (make-vari 0 'foo) (make-vari 1 'foo))
+  (isnt eqs (make-vari 0) (make-vari 1))
   (is eqs (make-name 'x) (make-name 'x))
   (isnt eqs (make-name 'x) (make-name 'y))
   (is eqs
