@@ -89,20 +89,22 @@
 (yacc:define-parser *entry-parser*
   (:start-symbol entry)
   (:terminals
-   (star qid id |def|
-         |:=| |.| |,| |;| |:| |(| |)| |{| |}| |[| |]|
-         -> => --> |==|))
+   (nil star qid id |def| |:=| |.| |,| |;| |:| |(| |)| |{| |}| |[| |]| -> => --> |==|))
 
   (decl
-   (id |:| term (lambda (id c te) (declare (ignore c)) (cons id te)))
+   (id |:| term (lambda (id c te)
+                  (declare (ignore c))
+                  (cons id te)))
    id)
 
-  (context
+  (rw-context
    (decl #'list)
-   (decl |,| context (lambda (d c ctx) (declare (ignore c)) (cons d ctx))))
+   (decl |,| rw-context (lambda (d c ctx)
+                          (declare (ignore c))
+                          (cons d ctx))))
 
   (rule
-   (|[| context |]| term |-->| term #'gen-rule)
+   (|[| rw-context |]| term |-->| term #'gen-rule)
    (|[| |]| term |-->| term #'gen-rule-empty))
 
   (rules
@@ -145,17 +147,19 @@
 
 ;; Entry point
 
-(defun parse-entry (ent)
+(defun dk-entry-parse (ent)
   (yacc:parse-with-lexer (lexer ent) *entry-parser*))
 
-(declaim (ftype (function (&optional stream) *) dk-parse))
-(defun dk-parse (&optional (in *standard-input*))
-  (let ((text nil))
-    (do ((line (read-line in) (read-line in nil nil)))
-        ((null line))
-      (push line text))
-    ;; Concatenate stdin joining with newlines
-    (setf text (format nil "~{~a~%~^~}" (nreverse text)))
-    (let ((entries (split-sequence:split-sequence #\. text)))
-      ;; Entries are split (the dot disappears)
-      (mapcar #'parse-entry entries))))
+(defun whitespaces-only-p (str)
+  (zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return #\Page) str))))
+
+(defun dk-parse (inp)
+  (let ((content
+          (typecase inp
+            (stream (alexandria:read-stream-content-into-string inp))
+            (string inp)
+            (pathname (alexandria:read-file-into-string inp)))))
+    (mapcar #'dk-entry-parse
+            (remove-if
+             #'whitespaces-only-p
+             (split-sequence:split-sequence #\. content :remove-empty-subseqs t)))))
