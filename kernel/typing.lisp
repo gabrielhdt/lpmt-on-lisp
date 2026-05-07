@@ -9,6 +9,19 @@
 (deftype context ()
   (and 'list '(satisfies contextp)))
 
+(defun pprint-context (ctx &optional (stream *standard-output*))
+  (pprint-logical-block (stream ctx)
+    (let ((k (- (length ctx) 1)))
+      (dolist (ty (reverse ctx))
+        (princ k stream)
+        (princ ": " stream)
+        (decf k)
+        (princ ty stream)
+        (fresh-line stream))))
+  ;; There's a shift missing
+  (princ "————————————————" stream)
+  (fresh-line stream))
+
 ;; Conditions and error management
 
 (define-condition typing-error (error)
@@ -23,6 +36,7 @@ CONTEXT contains the context in which the error is raised."))
   ((got :initarg :got :reader sort-expected-got :type term)
    (from :initarg :from :reader sort-expected-from :type term))
   (:report (lambda (condition stream)
+             (pprint-context (typing-error-context condition) stream)
              (format stream
                      "Expected ~a to be a type or a kind but its type is ~a."
                      (sort-expected-from condition)
@@ -38,6 +52,7 @@ type GOT instead."))
         :reader not-convertible-got
         :type term))
   (:report (lambda (condition stream)
+             (pprint-context (typing-error-context condition) stream)
              (format stream
                      "Expected ~a but got ~a."
                      (not-convertible-expected condition)
@@ -49,6 +64,7 @@ expected."))
   ((got :initarg :got :reader prod-expected-got :type term)
    (from :initarg :from :reader prod-expected-from :type term))
   (:report (lambda (condition stream)
+             (pprint-context (typing-error-context condition) stream)
              (format stream
                      "Expected ~a to be a function but its type is ~a."
                      (prod-expected-from condition)

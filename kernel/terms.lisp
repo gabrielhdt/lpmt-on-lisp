@@ -185,8 +185,8 @@ If TE is not an application, OP is TE and ARGS is `nil'."
 ;;; Substitution related functions
 ;;;
 
-(defgeneric shift (d m &optional c)
-  (:documentation "D-place shift of term M above cutoff C."))
+(defgeneric shift (d te &optional cutoff)
+  (:documentation "D-place shift of term TE above cutoff CUTOFF."))
 
 (defmethod shift (d (m sort$) &optional c)
   (declare (ignore d c))

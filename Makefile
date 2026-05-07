@@ -4,6 +4,6 @@ CL = sbcl
 bin/dk2lisp:
 	${CL} --non-interactive --load build.lisp
 
-.PHONY: tests
-tests:
+.PHONY: check
+check:
 	${CL} --non-interactive --eval '(asdf:test-system "lpmt-on-lisp")'
