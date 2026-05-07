@@ -4,11 +4,11 @@
 (in-package :terms-test)
 
 (test scope
-  (is (equalp (terms:scope '(-> x x))
-              (terms:make-abst 0)))
-  (is (equalp (terms:scope '((-> x x) (-> x x)))
-              (terms:make-appl (terms:make-abst 0) (terms:make-abst 0)))))
+  (is (equalp (ker:scope '(:-> x x))
+              (ker:make-abst 0)))
+  (is (equalp (ker:scope '((:-> x x) (:-> x x)))
+              (ker:make-appl (ker:make-abst 0) (ker:make-abst 0)))))
 
 (test whnf
-  (is (equalp (terms:whnf (terms:scope '((-> x x) (-> x (-> y (y x))))))
-              (terms:scope '(-> x (-> y (y x)))))))
+  (is (equalp (ker:whnf (ker:scope '((:-> x x) (:-> x (:-> y (y x))))))
+              (ker:scope '(:-> x (:-> y (y x)))))))
