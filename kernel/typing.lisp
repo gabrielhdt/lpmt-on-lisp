@@ -14,7 +14,7 @@
 (defun infer (sig ctx te)
   (cond
     ((box-p te) (error "[box] is not typable"))
-    ((star-p te) 'box)
+    ((star-p te) :box)
     ((vari-p te) (nth te ctx))
     ((symbolp te) (multiple-value-bind (typ defn) (find-sig sig te)
                     (declare (ignore defn))
@@ -37,7 +37,7 @@
        ;; Only (star,star,star) for now
        (if (and (star-p (infer sig ctx domain))
                 (star-p (infer sig (cons domain ctx) range)))
-           'star)))))
+           :star)))))
 
 (declaim (ftype (function (signature term term) boolean) convertible-p))
 (defun convertible-p (sig te1 te2)

@@ -3,26 +3,25 @@
 
 (in-package :terms/tests)
 
-(define-test scope
+(define-test scoping
   (with-shuffling
-    (true (star-p #[:*]))
-    (is equalp (scope '(=> x :* x)) (make-abst 'star 0))
-    (is equalp (scope '(=> x :* x)) #[ => x :* x])
+    (true (star-p #[:star]))
+    (is equalp #[=> x :* x] '(make-abst :star 0))
     (is equalp
-        (scope '((=> x :star x) (=> x :star x)))
-        (make-appl (make-abst 'star 0) (make-abst 'star 0)))))
+        #[(=> x :star x) (=> x :star x)]
+        '(make-appl (make-abst :star 0) (make-abst :star 0)))))
 
 (define-test whnf
-  :depends-on (scope)
+  :depends-on (scoping)
   (is equalp
-      (whnf nil #[(=> x :star x) (=> x :star (=> y :star (y x)))])
-      #[=> x :star (=> y :star (y x))]))
+      (whnf nil (eval #[(=> x :star x) (=> x :star (=> y :star (y x)))]))
+      (eval #[=> x :star (=> y :star (y x))])))
 
 (define-test infer
-  :depends-on (scope whnf)
+  :depends-on (scoping whnf)
   (let* ((sig (make-signature))
-         (sig (add-sig sig 'I 'star))
-         (idI #[=> x I x])
-         (id-ty #[-> x I I]))
+         (sig (add-sig sig 'I :star))
+         (idI (eval #[=> x I x]))
+         (id-ty (eval #[-> x I I])))
     (with-shuffling
      (true (typecheck sig nil idI id-ty)))))
