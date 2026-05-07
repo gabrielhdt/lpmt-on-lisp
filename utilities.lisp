@@ -3,7 +3,7 @@
 (proclaim '(inline curry))
 
 (export '(mkstr symb singlep couplep triplep
-          surplus aif awhen aand acond aif2 acond2
+          surplus aif aand acond aif2 acond2
           curry if-let))
 
 (defun mkstr (&rest args)
@@ -37,12 +37,8 @@
     `(let ((,it ,test-form))
        (if ,it ,then-form ,else-form))))
 
-(defmacro awhen (test-form &body body)
-  (let ((it (intern (symbol-name 'it))))
-    `(let ((,it ,test-form))
-       (when ,it ,@body))))
-
 (defmacro aand (&rest props)
+  "Like AND but for each k, binds the kth argument in the (k + 1)th."
   (cond
     ((null props) t)
     ((null (cdr props)) (car props))
