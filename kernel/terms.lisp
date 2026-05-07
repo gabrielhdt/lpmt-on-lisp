@@ -10,8 +10,7 @@
    :shift
    :get-args
    :add-args
-   :whnf :snf
-   :scope))
+   :whnf :snf))
 
 (in-package :kernel)
 
@@ -73,15 +72,3 @@
       ((vari-p wm) wm)
       ((appl-p wm) (make-appl (snf (appl-head wm)) (snf (appl-tail wm))))
       ((abst-p wm) (make-abst (snf (abst-body wm)))))))
-
-;; TODO move out of kernel
-(declaim (ftype (function (* &optional list) term) scope))
-(defun scope (pt &optional ctx)
-  (cond
-    ((symbolp pt) (position pt ctx))
-    ((and (listp pt) (and (symbolp (car pt))) (equalp (car pt) :->))
-     (destructuring-bind (l id body) pt
-       (declare (ignore l))
-       (make-abst (scope body (cons id ctx)))))
-    (t (add-args (scope (car pt) ctx)
-                 (mapcar #'(lambda (e) (scope e ctx)) (cdr pt))))))

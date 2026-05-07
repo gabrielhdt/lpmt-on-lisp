@@ -5,7 +5,9 @@
   :license "BSD"
   :in-order-to ((test-op (test-op "lambdacl/tests")))
   :components
-  ((:module "kernel"
+  ((:file "utilities")
+   (:module "kernel"
+    :depends-on ("utilities")
     :components ((:file "terms")))
    (:file "commands" :depends-on ("kernel"))))
 
