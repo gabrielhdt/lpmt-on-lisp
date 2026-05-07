@@ -1,7 +1,7 @@
 image: alpine
 
 variables:
-  SBCL_QL: "sbcl --non-interactive --load ~/quicklips/setup.lisp"
+  SBCL_QL: "sbcl --non-interactive --load ~/quicklisp/setup.lisp"
 
 stages:
   - test
