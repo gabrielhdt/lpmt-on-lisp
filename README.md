@@ -2,17 +2,27 @@
 
 A type-checker for the λΠ calculus modulo on top of Common Lisp.
 
-*LPMT-on-Lisp* is a domain specific language to write specifications
+_LPMT-on-Lisp_ is a domain specific language to write specifications
 and proofs in the
 [λΠ-calculus modulo theory](http://www.lsv.fr/~dowek/Publi/expressing.pdf).
-It is yet another implementation of λΠ-calculus modulo theory
+It is yet another minimal implementation of λΠ-calculus modulo theory
 (sometimes called LF with rewrite rules or dependently typed λ-calculus modulo),
-and is therefore similar in theory to
+and is therefore very close to
 [Dedukti](https://github.com/Deducteam/Dedukti),
-[Kontroli](https://github.com/01mf02/kontroli-rs),
-[lambdapi](https://github.com/Deducteam/lambdapi),
-[twelf](https://twelf.org) or
+[Kontroli](https://github.com/01mf02/kontroli-rs) and
+[lambdapi](https://github.com/Deducteam/lambdapi)
+(even though lambdapi has many more features).
+Being a logical framework, it can also be compared to
+[twelf](https://twelf.org) and
 [beluga](https://www.cs.mcgill.ca/~complogic/beluga).
+
+Unlike Dedukti,
+- _LPMT-on-Lisp_ doesn't verify that rewrite rules preserve typing. Such a
+  check is notoriously difficult to perform. Therefore in _LPMT-on-Lisp_
+  you must be very careful with rewrite rules.
+- _LPMT-on-Lip_ doesn't handle higher order rewrite rules.
+- _LPMT-on-Lisp_ doesn't handle modules yet. This feature may be added
+  in the future.
 
 ## Lisp user interface
 
