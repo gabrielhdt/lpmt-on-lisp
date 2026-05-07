@@ -1,20 +1,23 @@
 (in-package :kernel)
 (export '(context context-p infer typecheck))
 
+(declaim (optimize (speed 0) (space 0) (debug 3)))
+
 (defun context-p (thing)
-  (and (listp thing) (every #'term-p thing)))
+  (when (listp thing)
+    (every #'term-p thing)))
 
 (deftype context ()
-  '(satisfies context-p))
+  (and 'list '(satisfies context-p)))
 
 (declaim (ftype (function (signature context term) term) infer))
 (defun infer (sig ctx te)
   (cond
     ((box-p te) (error "[box] is not typable"))
-    ((star-p te) 'box)
+    ((star-p te) :box)
     ((vari-p te) (nth te ctx))
-    ((symbolp te) (multiple-value-bind (typ defn) (find-sig sig te)
-                    (declare (ignore defn))
+    ((symbolp te) (multiple-value-bind (typ defn rules) (find-sig sig te)
+                    (declare (ignore defn rules))
                     typ))
     ((abst-p te)
      (with-slots (domain body) te
@@ -31,10 +34,13 @@
                    head hd-dom)))))
     ((prod-p te)
      (with-slots (domain range) te
-       ;; Only (star,star,star) for now
-       (if (and (star-p (infer sig ctx domain))
-                (star-p (infer sig (cons domain ctx) range)))
-           'star)))))
+       (let ((dom-ty (infer sig ctx domain))
+             (ran-ty (infer sig (cons domain ctx) range)))
+         (cond
+           ((and (star-p dom-ty) (star-p ran-ty)) :star)
+           ((and (star-p dom-ty) (box-p ran-ty)) :box)
+           (t (error "Illegal product [~a], only (*, *, *) or (box, box, box)
+allowed." te))))))))
 
 (declaim (ftype (function (signature term term) boolean) convertible-p))
 (defun convertible-p (sig te1 te2)
