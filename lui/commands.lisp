@@ -34,8 +34,8 @@ but it has type \"~a\""
   (let ((ty (gensym))
         (dty (scope pty)))
     `(let ((,ty (infer ,sig nil ,dty)))
-       (if (or (box-p ,ty) (star-p ,ty))
-           (add-sig ,sig ',sym ,dty)))))
+       (if (or (boxp ,ty) (starp ,ty))
+           (sig:add-name ,sig ',sym ,dty)))))
 
 (defmacro defaxiom!  (sym pty &optional (sig '*signature*))
   "Same as `defaxiom' but updates SIG imperatively."
@@ -52,7 +52,7 @@ if not given). If the type PTY is not given, it is inferred."
           (add-sig ,sig ',sym ,ty ,te))
          (aif (infer ,sig nil ,te)
               (if (infer-sort ,sig nil it)
-                  (add-sig ,sig ',sym it ,te))))))
+                  (sig:add-name ,sig ',sym it ,te))))))
 
 (defmacro defsym! (sym pte &optional pty (sig '*signature*))
   "Same as `defsym' but updates SIG imperatively."
