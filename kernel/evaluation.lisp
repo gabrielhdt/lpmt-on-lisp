@@ -1,0 +1,35 @@
+(in-package :kernel)
+(export '(whnf snf))
+
+(declaim (ftype (function (signature term) term) whnf))
+(defun whnf (sig m)
+  (labels
+      ((self (m stk)
+         (acond
+          ((appl-p m) (self (appl-head m) (cons (appl-tail m) stk)))
+          ((and (abst-p m) (consp stk))
+           (self
+            (shift -1 (substit 0 (shift 1 (car stk)) (abst-body m)))
+            (cdr stk)))
+          ((and (symbolp m)
+                (multiple-value-bind (type defn) (find-sig sig m)
+                  (declare (ignore type))
+                  defn))
+           (self it stk))
+          (t (add-args m stk)))))
+    (self m nil)))
+
+(declaim (ftype (function (signature term) term) snf))
+(defun snf (sig m)
+  (let ((wm (whnf sig m)))
+    (cond
+      ((box-p wm) wm)
+      ((star-p wm) wm)
+      ((vari-p wm) wm)
+      ((prod-p wm) (make-prod (snf sig (prod-domain wm))
+                              (snf sig (prod-range wm))))
+      ((abst-p wm) (make-abst (snf sig (abst-domain wm))
+                              (snf sig (abst-body wm))))
+      ((appl-p wm) (make-appl (snf sig (appl-head wm))
+                              (snf sig (appl-tail wm))))
+      ((symbolp wm) wm))))
