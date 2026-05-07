@@ -1,6 +1,6 @@
 (require :lpmt-on-lisp)
 
-(use-package :commands)
+(use-package :lpmt-on-lisp)
 
 (defaxiom! nat :*)
 (defaxiom! succ (-> x nat nat))

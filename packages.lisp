@@ -74,37 +74,21 @@ contain types and rewrite rules.")
    #:not-convertible-expected #:not-convertible-got
    #:prod-expected-got #:prod-expected-from))
 
-(defpackage :lpmt-on-lisp.scope
-  (:documentation "The module scope define a simple grammar to create easily
-terms of the kernel. The functions defined here transform lisp expressions (or
-`pre-terms') into other lisp expressions that when evaluated, create a kernel
-term.")
-  (:use #:cl #:lpmt-on-lisp.utilities #:lpmt-on-lisp.terms)
-  (:export #:scope))
-
-(defpackage :lpmt-on-lisp.commands
-  (:documentation "This package define high-level commands which can be used as
-a DSL to create signatures in the LPMT. Each declaration command has an
-imperative counterpart (suffixed by a bang `!') that replaces the given
-signature.")
-  (:use #:cl
-        #:lpmt-on-lisp.utilities
-        #:lpmt-on-lisp.terms
-        #:lpmt-on-lisp.signature
-        #:lpmt-on-lisp.typing
-        #:lpmt-on-lisp.scope)
-  (:local-nicknames
-   (:sig #:lpmt-on-lisp.signature))
+(defpackage :lpmt-on-lisp
+  (:documentation "Provide a domain specific language which allows to create
+signatures of the λΠ calculus modulo. The commands allow you to
+- declare a new symbol inhabiting a type
+- define a symbol to be a notation for a term
+- declare new computation rules.
+Each command comes into two forms, a functional form that takes as parameter a
+signature and returns that signature and an imperative form (suffixed by a bang
+`!')  which replaces the signature.")
   (:export
    #:*signature*
-   #:infer* #:typecheck*
    #:defaxiom #:defaxiom!
    #:defsym #:defsym!
    #:defrule #:defrule!
-   #:defrules #:defrules!))
-
-(defpackage :lpmt-on-lisp.printing
-  (:documentation "Printing functions for terms.")
-  (:use #:cl
-        #:lpmt-on-lisp.utilities
-        #:lpmt-on-lisp.terms))
+   #:defrules #:defrules!)
+  (:local-nicknames
+   (:sig #:lpmt-on-lisp.signature))
+  (:use #:cl #:lpmt-on-lisp.utilities #:lpmt-on-lisp.terms #:lpmt-on-lisp.typing))

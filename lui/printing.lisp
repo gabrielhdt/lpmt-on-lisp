@@ -1,10 +1,10 @@
-(in-package :lpmt-on-lisp.printing)
+(in-package :lpmt-on-lisp)
 
 (defmethod print-object ((te prod) stream)
-  (format stream "(-> _ ~a ~a)" (domain te) (body te)))
+  (format stream "(-> (_ ~a) ~a)" (domain te) (body te)))
 
 (defmethod print-object ((te abst) stream)
-  (format stream "(=> _ ~a ~a)" (domain te) (body te)))
+  (format stream "(=> (_ ~a) ~a)" (domain te) (body te)))
 
 (defmethod print-object ((te appl) stream)
   (destructuring-appl (op args) te

@@ -1,4 +1,4 @@
-(in-package :lpmt-on-lisp.scope)
+(in-package :lpmt-on-lisp)
 
 (defun pvarsymp (thing)
   "True if THING is a symbol that stand for a pattern variable, that is, a
@@ -22,9 +22,10 @@ E ::= S | (-> (S E)* E) | (=> (S E)* E) | (E E*)
 and the semantics are
 - if E is S, it is a bound variable if S is in argument VARS, otherwise it is a
   name
-- if E is (-> S E), it is a product binding variable S in E
-- if E is (=> S E), it is a lambda abstraction binding variable S in E,
-- if E is (E E*), it is the application of E to arguments E*."
+- if E is (-> (S E1) E2), it is a product binding variable S of type E1 in E2
+- if E is (=> (S E1) E2), it is a lambda abstraction binding variable S of type
+  E1 in E2,
+- if E is (F U*), it is the application of F to arguments U*."
   (acond
     ((eql exp :box) (error "[box] cannot be used in the syntax."))
     ((or (eql exp :star) (eql exp :*)) '+star+)
