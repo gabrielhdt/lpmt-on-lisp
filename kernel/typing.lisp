@@ -20,24 +20,39 @@ CONTEXT contains the context in which the error is raised."))
   (:documentation "Raised when trying to type the top sort box."))
 
 (define-condition sort-expected (typing-error)
-  ((got :initarg :got :accessor sort-expected-got :type term)
-   (from :initarg :from :accessor sort-expected-from :type term))
+  ((got :initarg :got :reader sort-expected-got :type term)
+   (from :initarg :from :reader sort-expected-from :type term))
+  (:report (lambda (condition stream)
+             (format stream
+                     "Expected ~a to be a type or a kind but its type is ~a."
+                     (sort-expected-from condition)
+                     (sort-expected-got condition))))
   (:documentation "Raised when the term FROM should be typed by a sort but have
 type GOT instead."))
 
 (define-condition not-convertible (typing-error)
   ((expected :initarg :expected
-             :accessor not-convertible-expected
+             :reader not-convertible-expected
              :type term)
    (got :initarg :got
-        :accessor not-convertible-got
+        :reader not-convertible-got
         :type term))
+  (:report (lambda (condition stream)
+             (format stream
+                     "Expected ~a but got ~a."
+                     (not-convertible-expected condition)
+                     (not-convertible-got condition))))
   (:documentation "Raised when we obtain type GOT when type EXPECTED was
 expected."))
 
 (define-condition prod-expected (typing-error)
-  ((got :initarg :got :accessor prod-expected-got :type term)
-   (from :initarg :from :accessor prod-expected-from :type term))
+  ((got :initarg :got :reader prod-expected-got :type term)
+   (from :initarg :from :reader prod-expected-from :type term))
+  (:report (lambda (condition stream)
+             (format stream
+                     "Expected ~a to be a function but its type is ~a."
+                     (prod-expected-from condition)
+                     (prod-expected-got condition))))
   (:documentation "Raised when symbol FROM does not have a product type but
 type GOT."))
 
