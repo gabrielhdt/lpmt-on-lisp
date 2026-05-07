@@ -18,6 +18,20 @@ Lisp"
    (:file "scope" :depends-on ("kernel"))
    (:file "commands" :depends-on ("kernel" "scope"))))
 
+(asdf:defsystem "lpmt-on-lisp/cli"
+  :description "A command line application to check LPMT specifications in
+Dedukti or in Lisp."
+  :version "0.1"
+  :author "Gabriel Hondet"
+  :license "BSD"
+  :depends-on ("esrap" "lpmt-on-lisp" "unix-opts")
+  :components
+  ((:module "cli"
+    :serial t
+    :components
+    ((:file "lisp-of-dk")
+     (:file "main")))))
+
 (asdf:defsystem "lpmt-on-lisp/tests"
   :depends-on ("lpmt-on-lisp" "parachute")
   :pathname "t/"

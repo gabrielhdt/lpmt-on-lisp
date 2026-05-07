@@ -39,12 +39,14 @@ SIG."
 (declaim
  (ftype (function (signature symbol term &optional term) signature) add-sig))
 (defun add-sig (sig sym type &optional definition)
-  "Add symbol SYM of type TYPE to signature SIG. The symbol may have a
-definition DEFINITION."
+  "Add symbol SYM of type TYPE to signature SIG and return it. The symbol may
+have a definition DEFINITION."
   (acons sym (make-decl :type type :definition definition :rules nil) sig))
 
 (declaim (ftype (function (signature term function list) signature) add-rule))
 (defun add-rule (sig lhs rhs vars)
+  "Add the rule LHS -> RHS to the signature SIG and return it. VARS contain the
+pattern variables."
   (multiple-value-bind (sym args) (get-args lhs)
     ;; sanity check for rule
     (multiple-value-bind (ty defn rs) (find-sig sig sym)
