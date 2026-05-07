@@ -13,18 +13,22 @@
   (:nicknames #:tm)
   (:export
    ;; Types
-   #:term #:prod #:abst #:appl
+   #:term #:sort$ #:vari #:name #:prod #:abst #:appl
 
    ;; Recognisers
-   #:term-p #:box-p #:star-p #:sortp #:prod-p #:abst-p #:appl-p #:vari-p
+   #:termp #:boxp #:starp #:sortp #:prodp #:abstp #:applp #:varip #:namep
+
+   ;; Sorts
+   #:+star+ #:+box+
 
    ;; Constructors
-   #:make-prod #:make-abst #:make-appl
+   #:make-name #:make-vari #:make-prod #:make-abst #:make-appl
 
    ;; Accessors
-   #:prod-domain #:prod-range
-   #:abst-domain #:abst-body
-   #:appl-head #:appl-tail #:destructuring-appl
+   #:index #:id #:module
+   #:domain #:body
+   #:head #:tail
+   #:destructuring-appl
 
    ;; Functions
    #:shift #:substit))

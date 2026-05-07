@@ -21,9 +21,9 @@ than X. It returns three values
    ((or (eql x y) (eql x :_)) (values binds t))
    ((binding x binds) (match it y binds))
    ((varsym-p x) (values (cons (cons x y) binds) t))
-   ((and (abst-p x) (abst-p y)) (match (abst-body x) (abst-body y) binds))
-   ((and (appl-p x) (appl-p y) (match (appl-head x) (appl-head y) binds))
-    (match (appl-tail x) (appl-tail y) it))
+   ((and (abstp x) (abstp y)) (match (body x) (body y) binds))
+   ((and (applp x) (applp y) (match (head x) (head y) binds))
+    (match (tail x) (tail y) it))
    (t (values nil nil))))
 
 (defun varsym-p (x)

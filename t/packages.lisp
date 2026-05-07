@@ -2,13 +2,16 @@
 
 (defpackage :kernel/tests
   (:use
-   #:cl #:parachute #:utilities
-   #:terms #:signature #:matching #:evaluation #:typing #:scope #:commands))
+   #:cl #:utilities
+   #:terms #:signature #:matching #:evaluation #:typing #:scope #:commands)
+  (:import-from #:parachute #:is #:true #:finish))
 
 (defpackage :commands/tests
-  (:use #:cl #:utilities #:signature #:evaluation #:commands #:parachute))
+  (:use #:cl #:utilities #:signature #:evaluation #:commands #:parachute)
+  (:import-from #:parachute #:is #:true #:finish))
 
 (defpackage :miscellaneous/tests
-  (:use #:cl #:parachute #:utilities
+  (:use #:cl #:utilities
         #:terms #:signature #:matching #:evaluation #:typing
-        #:scope #:commands))
+        #:scope #:commands)
+  (:import-from #:parachute #:is #:true #:finish))

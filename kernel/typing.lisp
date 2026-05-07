@@ -15,13 +15,16 @@
   ((context :initarg :context :accessor typing-error-context))
   (:documentation "The top class for errors raised during typing. The slot
 CONTEXT contains the context in which the error is raised."))
+
 (define-condition box-not-typable (typing-error) ()
   (:documentation "Raised when trying to type the top sort box."))
+
 (define-condition sort-expected (typing-error)
   ((got :initarg :got :accessor sort-expected-got :type term)
    (from :initarg :from :accessor sort-expected-from :type term))
   (:documentation "Raised when the term FROM should be typed by a sort but have
 type GOT instead."))
+
 (define-condition not-convertible (typing-error)
   ((expected :initarg :expected
              :accessor not-convertible-expected
@@ -31,6 +34,7 @@ type GOT instead."))
         :type term))
   (:documentation "Raised when we obtain type GOT when type EXPECTED was
 expected."))
+
 (define-condition prod-expected (typing-error)
   ((got :initarg :got :accessor prod-expected-got :type term)
    (from :initarg :from :accessor prod-expected-from :type term))
@@ -42,39 +46,39 @@ type GOT."))
 signature SIG.  Either it returns the inferred type of TE or it raises a
 condition of type `typing-error'."))
 
-(defmethod infer (sig ctx (te (eql :box)))
+(defmethod infer (sig ctx (te (eql +box+)))
   (declare (ignore sig))
   (error 'box-not-typable :context ctx))
 
-(defmethod infer (sig ctx (te (eql :star)))
+(defmethod infer (sig ctx (te (eql +star+)))
   (declare (ignore sig ctx te))
-  :box)
+  +box+)
 
-(defmethod infer (sig ctx (te integer))
+(defmethod infer (sig ctx (te vari))
   (declare (ignore sig))
-  (nth te ctx))
+  (nth (index te) ctx))
 
-(defmethod infer (sig ctx (te symbol))
+(defmethod infer (sig ctx (te name))
   (multiple-value-bind (typ defn rules) (find-sig sig te)
     (declare (ignore defn rules))
     typ))
 
 (defmethod infer (sig ctx (te abst))
-  (let ((domain (abst-domain te)) (body (abst-body te)))
-    (make-prod domain (infer sig (cons domain ctx) body))))
+  (with-accessors ((dom domain) (b body)) te
+    (make-prod dom (infer sig (cons dom ctx) b))))
 
 (defmethod infer (sig ctx (te prod))
-  (let ((domain (prod-domain te)) (range (prod-range te)))
-    (and (typecheck sig ctx domain :star)
-         (infer-sort sig (cons domain ctx) range))))
+  (with-accessors ((domain domain) (range body))
+      (and (typecheck sig ctx domain +star+)
+           (infer-sort sig (cons domain ctx) range))))
 
 (defmethod infer (sig ctx (te appl))
-  (let ((head (appl-head te)) (tail (appl-tail te)))
+  (let ((head (head te)) (tail (tail te)))
     (let ((hd-dom (infer sig ctx head)))
       (if (prod-p hd-dom)
           (progn
-            (typecheck sig ctx tail (prod-domain hd-dom))
-            (shift -1 (substit 0 (shift 1 tail) (prod-range hd-dom))))
+            (typecheck sig ctx tail (domain hd-dom))
+            (shift -1 (substit 0 (shift 1 tail) (body hd-dom))))
           (error 'prod-expected :context ctx :got hd-dom :from head)))))
 
 (declaim (ftype (function (signature term term) boolean) convertible-p))
@@ -94,7 +98,7 @@ returns something true."
     (or (convertible-p sig te-ty ty)
         (error 'not-convertible :context ctx :expected ty :got te-ty))))
 
-(declaim (ftype (function (signature context term) term) infer-sort))
+(declaim (ftype (function (signature context term) sort$) infer-sort))
 (defun infer-sort (sig ctx te)
   "Ensure that the type of term TE in signature SIG and context CTX is a sort."
   (let ((ty (infer sig ctx te)))
