@@ -17,7 +17,7 @@ a RHS)."
    ((eql pt :box) (error "[box] cannot be used in the syntax."))
    ((or (eql pt :star) (eql pt :*)) :star)
    ((and (symbolp pt) (position pt v)) it) ;bound variable
-   ((and (symbolp pt) (varsym-p pt))          ;pattern variables
+   ((and (symbolp pt) (varsym-p pt))       ;pattern variables
     (case m
       (:rhs pt)
       (:lhs `',pt)
@@ -32,7 +32,7 @@ a RHS)."
       (declare (ignore l))
       `(make-abst ,(term domain m v) ,(term body m (cons id v)))))
    ((consp pt) (appl (car pt) (cdr pt) m v))
-   (t (error "Unknown term"))))
+   (t nil)))
 
 (defun appl (hd pts &optional m v)
   "Transform the pre-term application of HD to PTS in mode M and with variables
@@ -43,4 +43,4 @@ V."
     (self pts (term hd m v))))
 
 (defdelim #\[ #\] (&rest args)
-  `(term ',args))
+  (term args))

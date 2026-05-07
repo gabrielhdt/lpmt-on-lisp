@@ -6,22 +6,22 @@
 (define-test scoping
   (with-shuffling
     (true (star-p #[:star]))
-    (is equalp #[=> x :* x] '(make-abst :star 0))
+    (is equalp #[=> x :* x] (make-abst :star 0))
     (is equalp
         #[(=> x :star x) (=> x :star x)]
-        '(make-appl (make-abst :star 0) (make-abst :star 0)))))
+        (make-appl (make-abst :star 0) (make-abst :star 0)))))
 
 (define-test whnf
   :depends-on (scoping)
   (is equalp
-      (whnf nil (eval #[(=> x :star x) (=> x :star (=> y :star (y x)))]))
-      (eval #[=> x :star (=> y :star (y x))])))
+      (whnf nil #[(=> x :star x) (=> x :star (=> y :star (y x)))])
+      #[=> x :star (=> y :star (y x))]))
 
 (define-test infer
   :depends-on (scoping whnf)
   (let* ((sig (make-signature))
          (sig (add-sig sig 'I :star))
-         (idI (eval #[=> x I x]))
-         (id-ty (eval #[-> x I I])))
+         (idI #[=> x I x])
+         (id-ty #[-> x I I]))
     (with-shuffling
      (true (typecheck sig nil idI id-ty)))))
