@@ -32,16 +32,23 @@
     (format stream "(~a ~a --> ~a)" op lhs rhs)))
 
 (define-condition signature-error (error)
-  ((signature :initarg signature :accessor signature-error-signature))
+  ((signature :initarg :signature :reader signature-error-signature))
   (:documentation "The top class for errors raised when dealing with
 signatures. The slot SIGNATURE contains the signature with which the error
 occurred."))
+
 (define-condition already-declared (signature-error)
-  ((name :initarg :name :accessor already-declared-symbol :type symbol))
+  ((name :initarg :name :reader already-declared-symbol :type symbol))
+  (:report (lambda (condition stream)
+             (format stream "Symbol ~s is already declared ~
+or defined in signature ~s."
+                     (already-declared-symbol condition)
+                     (signature-name (signature-error-signature condition)))))
   (:documentation "Raised when symbol SYMBOL is added more than once to the
-signature"))
+signature."))
+
 (define-condition circular-dependency (signature-error)
-  ((imported :initarg :imported :accessor circular-dependency-imported))
+  ((imported :initarg :imported :reader circular-dependency-imported))
   (:documentation "Raised when imports are circular, that is, A imports B that
 imports A."))
 
