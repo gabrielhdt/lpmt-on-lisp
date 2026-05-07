@@ -7,7 +7,6 @@ This project adheres to [Semantic versioning](https://semver.org/spec/v2.0.0.htm
 ### Added
 
 - Basic Dedukti parsing
-- Command line interface "dk2lisp" to convert Dedukti to Lisp
 - `infer-sort` function that infers the type and check if it's a sort
 - `defrules` command to add a bunch of rules
 
