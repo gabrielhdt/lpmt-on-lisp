@@ -92,3 +92,9 @@ signature and returns that signature and an imperative form (suffixed by a bang
   (:local-nicknames
    (:sig #:lpmt-on-lisp.signature))
   (:use #:cl #:lpmt-on-lisp.utilities #:lpmt-on-lisp.terms #:lpmt-on-lisp.typing))
+
+(defpackage :lpmt-on-lisp.dk
+  (:documentation "Provide a parser that transform Dedukti entries to Lisp
+forms.")
+  (:use #:cl #:lpmt-on-lisp.utilities)
+  (:export #:dk-parse #:dk-term-parse))
