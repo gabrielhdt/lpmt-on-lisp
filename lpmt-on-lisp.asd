@@ -40,7 +40,8 @@ Dedukti or in Lisp."
 	:serial t
   :components ((:file "packages")
                (:file "kernel")
-               (:file "commands"))
+               (:file "commands")
+               (:file "computation"))
   :perform (asdf:test-op
             (op c)
             (uiop:symbol-call :parachute :test

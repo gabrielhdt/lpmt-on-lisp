@@ -4,12 +4,16 @@
 
 (defun match* (pats x &optional binds)
   "Match a list of patterns PATS against a list of terms X. PATS can be shorter
-than X."
+than X. It returns three values
+- a list of bindings mapping variables of PATS to subterms of X
+- the rest of the stack X that has not been matched
+- a boolean which is T if the operation succeeded (even if there is no binding
+  and all the stack is consumed)."
   (acond2
    ((and (consp pats) (consp x) (match (car pats) (car x) binds))
     (match* (cdr pats) (cdr x) it))
-   ((null pats) (values binds x))
-   (t (values nil nil))))
+   ((null pats) (values binds x t))
+   (t (values nil nil nil))))
 
 (defun match (x y &optional binds)
   "Match term Y against pattern X with already bound meta variables BINDS."

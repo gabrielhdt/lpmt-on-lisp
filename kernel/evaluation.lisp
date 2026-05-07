@@ -10,11 +10,11 @@ the reduction along with the arguments that have not been matched, if any."
       (let ((lhs (rule-lhs (car rules)))
             (rhs (rule-rhs (car rules)))
             (vars (rule-vars (car rules))))
-       (aif (match* lhs args)
-            (multiple-value-bind (b stk) it
+        (multiple-value-bind (b stk win) (match* lhs args)
+          (if win
               (let ((vars (mapcar (lambda (v) (binding v b)) vars)))
-                (values (apply rhs vars) stk)))
-            (match-reduce args (cdr rules))))))
+                (values (apply rhs vars) stk))
+              (match-reduce args (cdr rules)))))))
 
 (declaim (ftype (function (signature term &optional list) term) whnf))
 (defun whnf (sig m &optional stk)
