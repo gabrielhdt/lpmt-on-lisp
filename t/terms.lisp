@@ -10,5 +10,5 @@
               (ker:make-appl (ker:make-abst 0) (ker:make-abst 0)))))
 
 (test whnf
-  (is (equalp (ker:whnf (commands:scope '((:-> x x) (:-> x (:-> y (y x))))))
+  (is (equalp (ker:whnf nil (commands:scope '((:-> x x) (:-> x (:-> y (y x))))))
               (commands:scope '(:-> x (:-> y (y x)))))))
