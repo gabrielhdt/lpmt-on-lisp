@@ -1,7 +1,7 @@
 (defsystem "lpmt-on-lisp"
   :description "An implementation of lambdaPi calculus modulo on top of Common
 Lisp"
-  :version "0.1"
+  :version "0.2"
   :author "Gabriel Hondet"
   :depends-on ("alexandria" "cl-ppcre")
   :license "BSD"
@@ -26,7 +26,7 @@ Lisp"
 
 (defsystem "lpmt-on-lisp/dk-compat"
   :description "A compatibility layer between Dedukti files and LPMT-on-Lisp."
-  :version "0.1"
+  :version "0.2"
   :author "Gabriel Hondet"
   :license "BSD"
   :depends-on ("cl-ppcre" "cl-lex" "yacc" "lpmt-on-lisp" "unix-opts")
