@@ -41,6 +41,15 @@ expected."))
   (:documentation "Raised when symbol FROM does not have a product type but
 type GOT."))
 
+(defun ensure-product (sig te)
+  "Ensure the given term TE is a product, reducing it (only) if necessary. It
+returns NIL if TE is really not a product."
+  (if (prodp te)
+      te
+      (let ((reduced (whnf sig te)))
+        (when (prodp reduced)
+          reduced))))
+
 (defgeneric infer (sig ctx te)
   (:documentation "Infer the type of term TE in context CTX with symbols of
 signature SIG.  Either it returns the inferred type of TE or it raises a
@@ -71,13 +80,13 @@ condition of type `typing-error'."))
            (infer-sort sig (cons domain ctx) range))))
 
 (defmethod infer (sig ctx (te appl))
-  (let ((head (head te)) (tail (tail te)))
-    (let ((hd-dom (infer sig ctx head)))
-      (if (prodp hd-dom)
-          (progn
-            (typecheck sig ctx tail (domain hd-dom))
-            (shift -1 (substit (make-vari 0) (shift 1 tail) (body hd-dom))))
-          (error 'prod-expected :context ctx :got hd-dom :from head)))))
+  (let* ((tail (tail te))
+         (head-inferred (infer sig ctx (head te))))
+    (if-let ((head-ty-forced (ensure-product sig head-inferred)))
+      (progn
+        (typecheck sig ctx tail (domain head-ty-forced))
+        (shift -1 (substit (make-vari 0) (shift 1 tail) (body head-ty-forced))))
+      (error 'prod-expected :context ctx :got head-ty-forced :from (head te)))))
 
 (declaim (ftype (function (signature term term) *) convertible-p))
 (defun convertible-p (sig te1 te2)

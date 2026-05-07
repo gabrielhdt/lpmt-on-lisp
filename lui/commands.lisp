@@ -50,9 +50,9 @@ if not given). If the type PTY is not given, it is inferred."
          (progn
           (typecheck ,sig nil ,te ,ty)
           (sig:add-name ,sig ',sym ,ty ,te))
-         (aif (infer ,sig nil ,te)
-              (if (infer-sort ,sig nil it)
-                  (sig:add-name ,sig ',sym it ,te))))))
+         (if-let (ty (infer ,sig nil ,te))
+           (if (infer-sort ,sig nil ty)
+               (sig:add-name ,sig ',sym ty ,te))))))
 
 (defmacro defsym! (sym pte &optional pty (sig '*signature*))
   "Same as `defsym' but updates SIG imperatively."
