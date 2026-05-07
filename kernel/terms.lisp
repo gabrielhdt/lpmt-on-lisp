@@ -1,5 +1,5 @@
 (defpackage :kernel
-  (:use :cl)
+  (:use :cl :utilities)
   (:nicknames :ker)
   (:export
    :term :term-p
@@ -10,6 +10,7 @@
    :shift
    :get-args
    :add-args
+   :signature :signature-p
    :whnf :snf))
 
 (in-package :kernel)
@@ -25,7 +26,7 @@
 (defun vari-p (thing) (and (integerp thing) (>= thing 0)))
 
 (defun term-p (thing)
-  (or (appl-p thing) (abst-p thing) (vari-p thing)))
+  (or (appl-p thing) (abst-p thing) (vari-p thing) (symbolp thing)))
 (deftype term ()
   '(satisfies term-p))
 
@@ -35,7 +36,8 @@
     ((vari-p m) (if (< m c) m (+ m d)))
     ((abst-p m) (make-abst (shift d (abst-body m) (1+ c))))
     ((appl-p m)
-     (make-appl (shift d (appl-head m) c) (shift d (appl-tail m) c)))))
+     (make-appl (shift d (appl-head m) c) (shift d (appl-tail m) c)))
+    ((symbolp m) m)))
 
 (declaim (ftype (function (integer term term) term) substit))
 (defun substit (v s m)
@@ -44,7 +46,8 @@
     ((vari-p m) (if (= v m) s m))
     ((abst-p m) (make-abst (substit (1+ v) (shift 1 s) (abst-body m))))
     ((appl-p m) (make-appl (substit v s (appl-head m))
-                           (substit v s (appl-tail m))))))
+                           (substit v s (appl-tail m))))
+    ((symbolp m) m)))
 
 (declaim (ftype (function (term &optional list) *) get-args))
 (defun get-args (m &optional args)
@@ -56,19 +59,33 @@
 (defun add-args (m args)
   (reduce #'make-appl args :initial-value m))
 
-(declaim (ftype (function (term &optional list) term) whnf))
-(defun whnf (m &optional stk)
-  (cond
-    ((appl-p m) (whnf (appl-head m) (cons (appl-tail m) stk)))
-    ((and (abst-p m) stk)
-     (let ((reduct (shift -1 (substit 0 (shift 1 (car stk)) (abst-body m)))))
-       (whnf reduct (cdr stk))))
-    (t (add-args m stk))))
+;; REVIEW: cut file here
 
-(declaim (ftype (function (term) term) snf))
-(defun snf (m)
-  (let ((wm (whnf m)))
+(defun signature-p (thing)
+  (and (listp thing)
+       (every #'(lambda (e) (and (consp e) (symbolp (car e)) (term-p (cdr e))))
+              thing)))
+(deftype signature () '(satisfies signature-p))
+
+(declaim (ftype (function (signature term) term) whnf))
+(defun whnf (sig m)
+  (labels
+      ((self (m stk)
+         (acond
+          ((appl-p m) (self (appl-head m) (cons (appl-tail m) stk)))
+          ((and (abst-p m) (consp stk))
+           (self
+            (shift -1 (substit 0 (shift 1 (car stk)) (abst-body m)))
+            (cdr stk)))
+          ((and (symbolp m) (assoc m sig)) (self (cdr it) stk))
+          (t (add-args m stk)))))
+    (self m nil)))
+
+(declaim (ftype (function (signature term) term) snf))
+(defun snf (sig m)
+  (let ((wm (whnf sig m)))
     (cond
       ((vari-p wm) wm)
-      ((appl-p wm) (make-appl (snf (appl-head wm)) (snf (appl-tail wm))))
-      ((abst-p wm) (make-abst (snf (abst-body wm)))))))
+      ((appl-p wm) (make-appl (snf sig (appl-head wm)) (snf sig (appl-tail wm))))
+      ((abst-p wm) (make-abst (snf sig (abst-body wm))))
+      ((symbolp wm) wm))))
