@@ -5,7 +5,7 @@ Lisp"
   :author "Gabriel Hondet"
   :depends-on ("cl-ppcre")
   :license "BSD"
-  :in-order-to ((test-op (test-op "lpmt-on-lisp/tests")))
+  :in-order-to ((test-op (test-op "lpmt-on-lisp/test")))
   :serial t
   :components
   ((:file "packages")
@@ -50,6 +50,6 @@ Lisp"
   :perform (test-op
             (o c)
             (symbol-call :parachute :test
-                         '(:kernel/tests
+                         '(:kernel/test
                            :commands/test
                            :miscellaneous/test))))

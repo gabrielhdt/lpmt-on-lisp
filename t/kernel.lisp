@@ -64,8 +64,7 @@
       (true (sig:find-name sig (make-name 'iota 'foo)))
       (is eqs (sig:find-name sig (make-name 'iota 'foo)) #%:*)))
   (let* ((sig (sig:make-signature 'foo))
-         (sig (sig:add-rule sig #%(f ?x)
-                            `(make-name '?x))))
+         (sig (sig:add-rule sig #%(f ?x) #%?x)))
     (true (sig:signature-p sig))
     (true (consp (sig:fetch-rules sig)))))
 
