@@ -64,12 +64,8 @@ Either it returns the inferred type of TE or it raises a condition of type
             (error 'prod-expected :context ctx :got hd-dom :from head)))))
     ((prod-p te)
      (let ((domain (prod-domain te)) (range (prod-range te)))
-       (let ((dom-ty (infer sig ctx domain))
-             (ran-ty (infer sig (cons domain ctx) range)))
-         (cond
-           ((and (star-p dom-ty) (star-p ran-ty)) :star)
-           ((and (star-p dom-ty) (box-p ran-ty)) :box)
-           (t (error 'sort-expected :context ctx :got ran-ty :from range))))))))
+       (and (typecheck sig ctx domain :star)
+            (infer-sort sig (cons domain ctx) range))))))
 
 (declaim (ftype (function (signature term term) boolean) convertible-p))
 (defun convertible-p (sig te1 te2)
@@ -79,3 +75,10 @@ Either it returns the inferred type of TE or it raises a condition of type
 (defun typecheck (sig ctx te ty)
   (let ((te-ty (infer sig ctx te)))
     (convertible-p sig te-ty ty)))
+
+(declaim (ftype (function (signature context term) term) infer-sort))
+(defun infer-sort (sig ctx te)
+  (let ((ty (infer sig ctx te)))
+    (if (or (star-p ty) (box-p ty))
+        ty
+        (error 'sort-expected :context ctx :got ty :from te))))
