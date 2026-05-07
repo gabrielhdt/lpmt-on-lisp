@@ -1,16 +1,33 @@
-(defun term-p (thing)
-  (or (appl-p thing) (abst-p thing) (vari-p thing)))
-(deftype term ()
-  '(satisfies term-p))
+(defpackage :terms
+  (:use :cl)
+  (:export
+   :term :term-p
+   :abst :make-abst :abst-p :abst-body
+   :appl :make-appl :appl-p :appl-head :appl-tail
+   :vari-p
+   :substit
+   :shift
+   :get-args
+   :add-args
+   :whnf
+   :scope))
+
+(in-package :terms)
 
 (defstruct (abst (:constructor make-abst (body)))
   "Abstraction"
   (body 0 :type term))
+
 (defstruct (appl (:constructor make-appl (head tail)))
   (head 0 :type term)
   (tail 0 :type term))
 
 (defun vari-p (thing) (and (integerp thing) (>= thing 0)))
+
+(defun term-p (thing)
+  (or (appl-p thing) (abst-p thing) (vari-p thing)))
+(deftype term ()
+  '(satisfies term-p))
 
 (defun shift (d m &optional (c 0))
   "D-place shift of term M above cutoff C."
@@ -52,7 +69,7 @@
 (defun scope (pt &optional ctx)
   (cond
     ((symbolp pt) (position pt ctx))
-    ((and (listp pt) (eql (car pt) '->))
+    ((and (listp pt) (and (symbolp (car pt))) (equalp (string (car pt)) "->"))
      (destructuring-bind (l id body) pt
        (declare (ignore l))
        (make-abst (scope body (cons id ctx)))))
