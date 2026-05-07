@@ -13,27 +13,29 @@
 
 (define-condition typing-error (error)
   ((context :initarg :context :accessor typing-error-context))
-  (:documentation "The top class for errors raised during typing."))
-(define-condition top-sort (typing-error) ()
-  (:documentation "Raised when trying to type the top-sort box."))
-(define-condition rule-error (typing-error)
-  ((culprit :initarg :culprit :accessor rule-error-culprit :type term))
-  (:documentation "Raised when typing an ill-typed product. The rules of LPMT
-are (*, *, *) and (*, box, box)."))
-(define-condition application-mismatch (typing-error)
+  (:documentation "The top class for errors raised during typing. The slot
+CONTEXT contains the context in which the error is raised."))
+(define-condition box-not-typable (typing-error) ()
+  (:documentation "Raised when trying to type the top sort box."))
+(define-condition sort-expected (typing-error)
+  ((got :initarg :got :accessor sort-expected-got :type term)
+   (from :initarg :from :accessor sort-expected-from :type term))
+  (:documentation "Raised when the term FROM should be typed by a sort but have
+type GOT instead."))
+(define-condition not-convertible (typing-error)
   ((expected :initarg :expected
-             :accessor application-mismatch-expected
+             :accessor not-convertible-expected
              :type term)
    (got :initarg :got
-        :accessor application-mismatch-got
+        :accessor not-convertible-got
         :type term))
-  (:documentation "Raised when typing an ill-typed application f x where f:
-(-> x A B) and x: C with C not convertible with A."))
-(define-condition application-not-prod (typing-error)
-  ((operator :initarg :culprit :accessor application-not-prod-operator
-             :type term))
-  (:documentation "Raised when a symbol that does not have a product type is
-applied to something."))
+  (:documentation "Raised when we obtain type GOT when type EXPECTED was
+expected."))
+(define-condition prod-expected (typing-error)
+  ((got :initarg :got :accessor prod-expected-got :type term)
+   (from :initarg :from :accessor prod-expected-from :type term))
+  (:documentation "Raised when symbol FROM does not have a product type but
+type GOT."))
 
 (declaim (ftype (function (signature context term) term) infer))
 (defun infer (sig ctx te)
@@ -41,7 +43,7 @@ applied to something."))
 Either it returns the inferred type of TE or it raises a condition of type
 `typing-error'."
   (cond
-    ((box-p te) (error 'top-sort :context ctx))
+    ((box-p te) (error 'box-not-typable :context ctx))
     ((star-p te) :box)
     ((vari-p te) (nth te ctx))
     ((symbolp te) (multiple-value-bind (typ defn rules) (find-sig sig te)
@@ -56,10 +58,10 @@ Either it returns the inferred type of TE or it raises a condition of type
         (if (prod-p hd-dom)
             (if (typecheck sig ctx tail (prod-domain hd-dom))
                 (shift -1 (substit 0 (shift 1 tail) (prod-range hd-dom)))
-                (error 'application-mismatch :context ctx
-                                             :expected (prod-domain hd-dom)
-                                             :got (infer sig ctx tail)))
-            (error 'application-not-prod :context ctx :operator head)))))
+                (error 'not-convertible :context ctx
+                                        :expected (prod-domain hd-dom)
+                                        :got (infer sig ctx tail)))
+            (error 'prod-expected :context ctx :got hd-dom :from head)))))
     ((prod-p te)
      (let ((domain (prod-domain te)) (range (prod-range te)))
        (let ((dom-ty (infer sig ctx domain))
@@ -67,7 +69,7 @@ Either it returns the inferred type of TE or it raises a condition of type
          (cond
            ((and (star-p dom-ty) (star-p ran-ty)) :star)
            ((and (star-p dom-ty) (box-p ran-ty)) :box)
-           (t (error 'rule-error :context ctx :culprit te))))))))
+           (t (error 'sort-expected :context ctx :got ran-ty :from range))))))))
 
 (declaim (ftype (function (signature term term) boolean) convertible-p))
 (defun convertible-p (sig te1 te2)
