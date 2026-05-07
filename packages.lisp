@@ -56,11 +56,12 @@ contain types and rewrite rules.")
    #:context #:context-p #:infer #:typecheck
 
    ;; Conditions raised when infer or typecheck fails
-   #:top-sort #:rule-error #:application-mismatch #:application-not-prod
+   #:box-not-typable #:sort-expected #:not-convertible #:prod-expected
 
    ;; Access the data of conditions
-   #:application-mismatch-expected #:application-mismatch-got
-   #:application-not-prod-operator))
+   #:sort-expected-got #:sort-expected-from
+   #:not-convertible-expected #:not-convertible-got
+   #:prod-expected-got #:prod-expected-from))
 
 (defpackage :scope
   (:documentation "The module scope define a simple grammar to create easily
@@ -79,6 +80,7 @@ signature.")
   (:nicknames #:cmd)
   (:export
    #:*signature*
+   #:infer* #:typecheck*
    #:defaxiom #:defaxiom!
    #:defsym #:defsym!
    #:defrule #:defrule!))
