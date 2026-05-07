@@ -30,8 +30,11 @@ the reduction along with the arguments that have not been matched, if any."
       (cond
         (defn (whnf sig defn stk))
         (rules
-         (multiple-value-bind (red stk) (match-reduce stk rules)
-           (whnf sig red stk)))
+         ;; TODO: reduce only arguments that are matched (hence delay reduction
+         ;; of arguments to the matching phase)
+         (let ((stk (mapcar (lambda (a) (whnf sig a)) stk)))
+           (multiple-value-bind (red rstk) (match-reduce stk rules)
+             (if red (whnf sig red rstk) (add-args m stk)))))
         (t (add-args m stk)))))
    (t (add-args m stk))))
 
