@@ -1,16 +1,3 @@
-(defpackage :commands
-  (:documentation "This package define high-level commands which can be used as
-a DSL to create signatures in the LPMT. Each declaration command has an
-imperative counterpart (suffixed by a bang `!') that replaces the given
-signature.")
-  (:use :cl :utilities :kernel)
-  (:nicknames :cmd)
-  (:export
-   :*signature*
-   :defaxiom :defaxiom!
-   :defsym :defsym!
-   :defrule :defrule!))
-
 (in-package :commands)
 
 (defparameter *signature* nil
@@ -20,7 +7,7 @@ signature.")
   "Define symbol SYM as a new axiom of type PTY in signature SIG (or
 `*signature*' if not given)."
   (let ((ty (gensym))
-        (dty (scope:term pty)))
+        (dty (scope pty)))
     `(let ((,ty (infer ,sig nil ,dty)))
        (if (or (box-p ,ty) (star-p ,ty))
            (add-sig ,sig ',sym ,dty)))))
@@ -32,8 +19,8 @@ signature.")
 (defmacro defsym (sym pte &optional pty (sig '*signature*))
   "Declare symbol SYM as term PTE of type PTY in signature SIG (or `*signature*'
 if not given). If the type PTY is not given, it is inferred."
-  (let ((te (scope:term pte))
-        (ty (if pty (scope:term pty))))
+  (let ((te (scope pte))
+        (ty (if pty (scope pty))))
     `(if (and ,ty (typecheck ,sig nil ,te ,ty))
          (add-sig ,sig ',sym ,ty ,te)
          (aif (infer ,sig nil ,te)
@@ -47,8 +34,8 @@ if not given). If the type PTY is not given, it is inferred."
 (defmacro defrule (plhs prhs &optional (sig '*signature*))
   "Declare a new rewite rule with left-hand side PLHS and right-hand side PRHS
 in signature SIG (or `*signature*' if not given)."
-  (let ((lhs (scope:term plhs :lhs))
-        (rhs (scope:term prhs :rhs))
+  (let ((lhs (scope plhs :lhs))
+        (rhs (scope prhs :rhs))
         (vars (sort (vars-in plhs) #'var<=)))
     `(add-rule ,sig ,lhs (lambda ,vars ,rhs) ',vars)))
 

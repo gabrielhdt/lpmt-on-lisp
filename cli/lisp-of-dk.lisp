@@ -1,10 +1,3 @@
-(defpackage :dk-compiler
-  (:documentation "Provide a compiler that transform Dedukti files to Lisp
-forms.")
-  (:nicknames :dkc)
-  (:use :cl :esrap :utilities)
-  (:export :process))
-
 (in-package :dk-compiler)
 
 (defrule whitespace (+ (or #\Space #\Tab #\Newline))
