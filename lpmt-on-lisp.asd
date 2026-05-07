@@ -21,6 +21,6 @@ Lisp"
   :pathname "t/"
   :components ((:file "terms")
                (:file "commands"))
-  :perform (asdf:test-op (op c)
-                         (uiop:symbol-call :parachute :test :commands/tests)
-                         (uiop:symbol-call :parachute :test :terms/tests)))
+  :perform (asdf:test-op
+            (op c)
+            (uiop:symbol-call :parachute :test '(:terms/tests :commands/tests))))
