@@ -1,4 +1,4 @@
-(in-package :printing)
+(in-package :lpmt-on-lisp.printing)
 
 (defmethod print-object ((te prod) stream)
   (format stream "(-> _ ~a ~a)" (domain te) (body te)))

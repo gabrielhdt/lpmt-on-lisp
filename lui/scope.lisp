@@ -1,4 +1,4 @@
-(in-package :scope)
+(in-package :lpmt-on-lisp.scope)
 
 (defun pvarsymp (thing)
   "True if THING is a symbol that stand for a pattern variable, that is, a

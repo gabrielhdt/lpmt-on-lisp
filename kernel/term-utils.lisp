@@ -1,4 +1,4 @@
-(in-package :terms)
+(in-package :lpmt-on-lisp.terms)
 
 (export '(ttrav tmap-atom$ atmap-atom$ pvars-in))
 

@@ -1,13 +1,12 @@
 (in-package :common-lisp-user)
 
-(defpackage :utilities
+(defpackage :lpmt-on-lisp.utilities
   (:documentation "General purpose utilities.")
   (:use #:cl #:alexandria))
 
-(defpackage :terms
+(defpackage :lpmt-on-lisp.terms
   (:documentation "Define terms of LPMT and some basic functions.")
-  (:use #:cl #:utilities)
-  (:nicknames #:tm)
+  (:use #:cl #:lpmt-on-lisp.utilities)
   (:export
    ;; Types
    #:pattern #:pvar
@@ -35,19 +34,35 @@
    #:eqs #:shift #:substit
    #:pvars-in))
 
-(defpackage :signature
+(defpackage :lpmt-on-lisp.signature
   (:documentation "Define and interact with signatures of symbols. Signatures
 contain types and rewrite rules.")
-  (:use #:cl #:utilities #:terms)
-  (:nicknames #:sig))
+  (:use #:cl #:lpmt-on-lisp.utilities #:lpmt-on-lisp.terms)
+  (:export
+   #:signature #:signature-p #:make-signature #:signature-name
+   #:import-sig
+   #:find-name #:fetch-rules
+   #:add-name #:add-rule
+   #:rhs #:lhs
+   #:apply-substit-rhs #:rw-substit #:rw-substit-p))
 
-(defpackage :evaluation
+(defpackage :lpmt-on-lisp.evaluation
   (:documentation "Reduction using beta and user supplied rewrite rules.")
-  (:use #:cl #:utilities #:terms #:signature))
+  (:use #:cl
+        #:lpmt-on-lisp.utilities
+        #:lpmt-on-lisp.terms
+        #:lpmt-on-lisp.signature)
+  (:local-nicknames (:sig #:lpmt-on-lisp.signature)))
 
-(defpackage :typing
+(defpackage :lpmt-on-lisp.typing
   (:documentation "Typing algorithms.")
-  (:use #:cl #:utilities #:terms #:signature #:evaluation)
+  (:use #:cl
+        #:lpmt-on-lisp.utilities
+        #:lpmt-on-lisp.terms
+        #:lpmt-on-lisp.signature
+        #:lpmt-on-lisp.evaluation)
+  (:local-nicknames
+   (:sig #:lpmt-on-lisp.signature))
   (:export
    #:context #:context-p #:convertible-p #:infer #:typecheck #:infer-sort
 
@@ -59,21 +74,27 @@ contain types and rewrite rules.")
    #:not-convertible-expected #:not-convertible-got
    #:prod-expected-got #:prod-expected-from))
 
-(defpackage :scope
+(defpackage :lpmt-on-lisp.scope
   (:documentation "The module scope define a simple grammar to create easily
 terms of the kernel. The functions defined here transform lisp expressions (or
 `pre-terms') into other lisp expressions that when evaluated, create a kernel
 term.")
-  (:use #:cl #:utilities #:terms)
+  (:use #:cl #:lpmt-on-lisp.utilities #:lpmt-on-lisp.terms)
   (:export #:scope))
 
-(defpackage :commands
+(defpackage :lpmt-on-lisp.commands
   (:documentation "This package define high-level commands which can be used as
 a DSL to create signatures in the LPMT. Each declaration command has an
 imperative counterpart (suffixed by a bang `!') that replaces the given
 signature.")
-  (:use #:cl #:utilities #:terms #:signature #:typing #:scope)
-  (:nicknames #:cmd)
+  (:use #:cl
+        #:lpmt-on-lisp.utilities
+        #:lpmt-on-lisp.terms
+        #:lpmt-on-lisp.signature
+        #:lpmt-on-lisp.typing
+        #:lpmt-on-lisp.scope)
+  (:local-nicknames
+   (:sig #:lpmt-on-lisp.signature))
   (:export
    #:*signature*
    #:infer* #:typecheck*
@@ -82,6 +103,8 @@ signature.")
    #:defrule #:defrule!
    #:defrules #:defrules!))
 
-(defpackage :printing
+(defpackage :lpmt-on-lisp.printing
   (:documentation "Printing functions for terms.")
-  (:use #:cl #:utilities #:terms))
+  (:use #:cl
+        #:lpmt-on-lisp.utilities
+        #:lpmt-on-lisp.terms))
