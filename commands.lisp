@@ -44,7 +44,7 @@
     `(let ((,nf1 (snf ,sig (scope ',pt1)))
            (,nf2 (snf ,sig (scope ',pt2))))
        (when (equalp ,nf1 ,nf2)
-         (values ,nf1 ,nf2)))))
+         ,nf1))))
 
 (defmacro convertible-p! (pt1 pt2)
   `(aif (convertible-p *signature* ,pt1 ,pt2)
