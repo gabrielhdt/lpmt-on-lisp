@@ -22,9 +22,7 @@
             (it (intern (symbol-name 'it))))
         `(let ((,sym ,(car cl1)))
            (if ,sym
-               (locally
-                 #+sbcl(declare (sb-ext:muffle-conditions cl:style-warning))
-                 (let ((,it ,sym)) ,@(cdr cl1)))
+               (let ((,it ,sym)) (declare (ignorable ,it)) ,@(cdr cl1))
                (acond ,@(cdr clauses)))))))
 
 (define-modify-macro aconsf (k v)
