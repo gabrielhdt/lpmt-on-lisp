@@ -1,17 +1,19 @@
 (require :lpmt-on-lisp)
 (use-package :lpmt-on-lisp)
 
+;; Use (reset) to reset the signature if needed.
+
 (defaxiom! I :*)
 (defaxiom! Prop :*)
 (defaxiom! imp (-> ((_ Prop) (_ Prop)) Prop))
 (defaxiom! and (-> ((_ Prop) (_ Prop)) Prop))
 (defaxiom! or (-> ((_ Prop) (_ Prop)) Prop))
-(defaxiom! neg (-> ((_ Prop)) Prop))
+(defaxiom! neg (-> (_ Prop) Prop))
 (defaxiom! top Prop)
 (defaxiom! bot Prop)
-(defaxiom! forall (-> ((_ (-> ((_ I)) Prop))) Prop))
-(defaxiom! exists (-> ((_ (-> ((_ I)) Prop))) Prop))
-(defaxiom! prf (-> ((_ Prop)) :*))
+(defaxiom! forall (-> (_ (-> (_ I) Prop)) Prop))
+(defaxiom! exists (-> (_ (-> (_ I) Prop)) Prop))
+(defaxiom! prf (-> (_ Prop) :*))
 
 (defaxiom! and-i
     (-> ((a prop) (b prop)
@@ -64,7 +66,7 @@
 
 ;; (A -> false) -> false
 (defsym! defneg-lr
-    (=> ((a prop))
+    (=> (a prop)
         (imp-i (neg a) (imp a bot)
                (=> ((p-neg-a (prf (neg a))))
                    (imp-i a bot
@@ -75,24 +77,24 @@
 
 ;; false -> (A -> false)
 (defsym! defneg-rl
-    (=> ((a prop))
+    (=> (a prop)
         (imp-i (imp a bot) (neg a)
                (=> ((h (prf (imp a bot))))
                    (neg-i a
                           (=> ((h2 (prf a)))
                               (imp-e a bot h h2))))))
-    (-> ((a prop))
+    (-> (a prop)
         (prf (imp (imp a bot) (neg a)))))
 
 ;; TODO prove it
-(defaxiom! excluded-middle (-> ((a prop)) (prf (or a (neg a)))))
+(defaxiom! excluded-middle (-> (a prop) (prf (or a (neg a)))))
 
 (defsym! imp-or-lr
-    (=> ((a prop) (b prop))
+    (=> (a prop) (b prop)
         (imp-i (or (neg a) b) (imp a b)
                (=> ((h (prf (or (neg a) b))))
                    (or-e a (neg a) (imp a b)
                          (excluded-middle a)
                          (=> ((ha (prf a))) h) h))))
-    (-> ((a prop) (b prop))
+    (-> (a prop) (b prop)
         (imp (or (neg a) b) (imp a b))))
