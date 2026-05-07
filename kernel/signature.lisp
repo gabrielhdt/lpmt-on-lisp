@@ -17,17 +17,18 @@
   (rules nil :type list))
 
 (defun signature-p (thing)
-  (and (listp thing)
-       (every (lambda (e)
-                (and (consp e)
-                     (symbolp (car e))
-                     (decl-p (cdr e))))
-              thing)))
+  (when (listp thing)
+    (every (lambda (e)
+             (when (consp e)
+               (symbolp (car e))
+               (decl-p (cdr e))))
+           thing)))
 (deftype signature () (and 'list '(satisfies signature-p)))
 (defun make-signature () 'nil)
 
-(declaim (ftype (function (signature symbol)
-                          (values term (or null term) list)) find-sig))
+(declaim
+ (ftype (function (signature symbol) (values term (or null term) signature))
+        find-sig))
 (defun find-sig (sig sym)
   "Return the type, the definition and the rules of symbol SYM in signature
 SIG."
