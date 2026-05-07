@@ -1,4 +1,4 @@
-(in-package :utilities)
+(in-package :lpmt-on-lisp.utilities)
 
 (proclaim '(inline curry))
 

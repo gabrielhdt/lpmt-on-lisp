@@ -9,7 +9,7 @@ Lisp"
   :serial t
   :components
   ((:file "packages")
-   (:file "utilities" :depends-on ("packages"))
+   (:file "utilities")
    (:module "kernel"
     :depends-on ("packages" "utilities")
     :components ((:file "terms")

@@ -1,16 +1,8 @@
-(in-package :signature)
+(in-package :lpmt-on-lisp.signature)
 
 ;;; Define signatures and its components: declarations and rewrite rules
 
 (declaim (optimize (speed 0) (space 0) (debug 3)))
-
-(export
- '(signature signature-p make-signature signature-name
-   import-sig
-   find-name fetch-rules
-   add-name add-rule
-   rhs lhs
-   apply-substit-rhs rw-substit rw-substit-p))
 
 (defclass decl () ()
   (:documentation "Declarations"))

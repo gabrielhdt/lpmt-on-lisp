@@ -1,4 +1,4 @@
-(in-package :typing)
+(in-package :lpmt-on-lisp.typing)
 
 (declaim (optimize (speed 0) (space 0) (debug 3)))
 

@@ -1,32 +1,4 @@
-(in-package :terms)
-
-(export
- '(;; Types
-   pattern pvar
-   term atom$ sort$ vari name prod abst appl
-
-   ;; Recognisers
-   pvarp
-   termp
-   sortp boxp starp
-   binderp prodp abstp
-   applp
-   atom$p varip namep
-
-   ;; Sorts
-   +star+ +box+
-
-   ;; Constructors
-   make-name make-vari make-prod make-abst make-appl make-pvar
-
-   ;; Accessors
-   index id module
-   domain body
-   head tail
-   destructuring-appl
-
-   ;; Functions
-   eqs shift substit))
+(in-package :lpmt-on-lisp.terms)
 
 ;;;
 ;;; Classes
