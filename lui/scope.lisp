@@ -17,7 +17,8 @@ evaluates to a term or pattern as defined in the kernel. Writing S for symbols
 E for lisp expressions and * for a list, the grammar of acceptable lisp
 expressions E is
 
-E ::= S | (-> S E) | (=> S E) | (E E*)
+E ::= S | (-> D* E) | (=> (S E)* E) | (E E*)
+D :: (S E) | E
 
 and the semantics are
 - if E is S, it is a bound variable if S is in argument VARS, otherwise it is a
@@ -36,18 +37,21 @@ and the semantics are
      `(make-pvar))
     ((symbolp exp)
      `(make-name ',exp))
-    ((and (listp exp) (symbolp (car exp)) (equalp (symbol-name (car exp)) "->"))
-     (destructuring-bind (l id domain range) exp
+    ((and (listp exp) (>= (length exp) 3) (symbolp (car exp))
+          (equalp (symbol-name (car exp)) "->"))
+     (destructuring-bind (l (var dom) &rest range) exp
        (declare (ignore l))
-       `(make-prod ,(scope domain vars) ,(scope range (cons id vars)))))
+       (if (singlep range)
+           `(make-prod ,(scope dom vars) ,(scope (car range) (cons var vars)))
+           `(make-prod ,(scope dom vars) ,(scope (cons '-> range) (cons var vars))))))
     ((and (listp exp) (symbolp (car exp)) (equalp (symbol-name (car exp)) "=>"))
      (destructuring-bind (l id domain body) exp
        (declare (ignore l))
        `(make-abst ,(scope domain vars) ,(scope body (cons id vars)))))
-    ((consp exp)
+    ((and (consp exp) (not (singlep exp)))
      `(make-appl ,(scope (car exp) vars)
                  ,@(mapcar (lambda (e) (scope e vars)) (cdr exp))))
-    (t (error "Could not scope expression ~a" exp))))
+    (t (error "Could not scope expression \"~a\"" exp))))
 
 (set-dispatch-macro-character #\# #\%
   (lambda (stream c1 c2)
