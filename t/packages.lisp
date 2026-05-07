@@ -19,3 +19,7 @@
         #:terms #:signature #:evaluation #:typing
         #:scope #:commands)
   (:import-from #:parachute #:is #:isnt #:true #:finish #:fail))
+
+(defpackage :ok-ko/test
+  (:use #:cl #:utilities)
+  (:import-from #:parachute #:finish #:fail))

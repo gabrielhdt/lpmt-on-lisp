@@ -46,12 +46,13 @@ Lisp"
                (:file "kernel")
                (:file "scoping")
                (:file "commands")
+               (:file "ok-ko")
                (:file "computation")
                (:file "patterns"))
-  :perform (test-op
-            (o c)
-            (symbol-call :parachute :test
-                         '(:kernel/test
-                           :scope/test
-                           :commands/test
-                           :miscellaneous/test))))
+  :perform (test-op (o c)
+                    (symbol-call :parachute :test
+                                 '(:kernel/test
+                                   :scope/test
+                                   :commands/test
+                                   :ok-ko/test
+                                   :miscellaneous/test))))
