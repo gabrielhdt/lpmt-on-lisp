@@ -47,16 +47,14 @@
     `(:=> ,id ,dom ,body))
   (defun gen-rule (b1 ctx b2 lhs ar rhs)
     (declare (ignore b1 b2 ar))
-    (let ((lhs (subst-vars ctx lhs))
-          (rhs (subst-vars ctx rhs)))
-      `(commands:defrule! ,lhs ,rhs)))
+    (list (subst-vars ctx lhs) (subst-vars ctx rhs)))
   (defun gen-rule-empty (b1 b2 lhs ar rhs)
-    (gen-rule b1 nil b2 lhs ar rhs)))
+    (gen-rule b1 '() b2 lhs ar rhs)))
 
 (yacc:define-parser *entry-parser*
   (:start-symbol entry)
   (:terminals (star id |def| |:=| |.| |,| |;| |:| |(| |)| |{| |}| |[| |]|
-               -> => --> |==|))
+                    -> => --> |==|))
 
   (decl
    (id |:| term (lambda (id c te) (declare (ignore c)) (cons id te)))
@@ -69,6 +67,10 @@
   (rule
    (|[| context |]| term |-->| term #'gen-rule)
    (|[| |]| term |-->| term #'gen-rule-empty))
+
+  (rules
+   (rule #'list)
+   (rule rules #'cons))
 
   (entry
    (|def| id |:| term (lambda (def id c ty)
@@ -83,7 +85,7 @@
    (|def| id |:| term |:=| term (lambda (d id co ty ce te)
                                   (declare (ignore d co ce))
                                   `(commands:defsym! ,id ,te ,ty)))
-   rule)
+   (rules (lambda (rs) `(commands:defrules! () ,@rs))))
 
   (term
    (|(| id |:| sterm |)| -> term #'term-parse-product)
