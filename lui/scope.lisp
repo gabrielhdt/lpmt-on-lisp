@@ -30,7 +30,7 @@ and the semantics are
     ((eql exp :box) (error "[box] cannot be used in the syntax."))
     ((or (eql exp :star) (eql exp :*)) '+star+)
     ((and (symbolp exp) (position exp vars))
-     `(make-vari ,it ',exp))
+     `(make-vari ,it))
     ((pvarsymp exp)
      `(make-pvar ',exp))
     ((wildcardp exp)

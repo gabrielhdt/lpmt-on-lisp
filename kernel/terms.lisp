@@ -8,11 +8,11 @@
   (:documentation "The class of patterns."))
 
 (defclass atom$ (pattern)
-  ((id :type symbol :accessor id :initarg :id))
+  ()
   (:documentation "Atomic terms."))
 
 (defclass pvar (atom$)
-  ()
+  ((id :type symbol :accessor id :initarg :id))
   (:documentation "Pattern variable. ID may be `nil' if the term it filters can
 be forgotten."))
 
@@ -21,7 +21,7 @@ be forgotten."))
 variables."))
 
 (defclass sort$ (term atom$)
-  ()
+  ((id :type symbol :accessor id :initarg :id))
   (:documentation "Sorts of the calculus (in the sense of the PTS)."))
 
 (defparameter +box+ (make-instance 'sort$ :id :box)
@@ -35,7 +35,8 @@ variables."))
   (:documentation "Bound variables (represented as de Bruijn indexes"))
 
 (defclass name (term atom$)
-  ((module :type symbol :accessor module :initarg :module))
+  ((module :type symbol :accessor module :initarg :module)
+   (id :type symbol :accessor id :initarg :id))
   (:documentation "A name (a constant or definition typically)."))
 
 (defclass appl (term)
@@ -103,9 +104,9 @@ variables."))
 (defun make-pvar (&optional id)
   (make-instance 'pvar :id id))
 
-(defun make-vari (index &optional id)
+(defun make-vari (index)
   (assert (<= 0 index))
-  (make-instance 'vari :index index :id id))
+  (make-instance 'vari :index index))
 
 (defun make-name (id &optional mod)
   (make-instance 'name :module mod :id id))
