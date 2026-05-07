@@ -8,7 +8,7 @@
 
 (cl-lex:define-string-lexer lexer
   ;; FIXME: doesn't handle nested comments
-  "\\(;([^;]|;[^\\)])*;\\)"      ;ignore comments
+  "\\(;([^;]|;[^\\)])*;\\)"             ;ignore comments
   ("==" (return (values '|==| $@)))
   ("-->" (return (values '--> $@)))
   ("->" (return (values '-> $@)))
@@ -26,6 +26,7 @@
   ("_" (return (values '_ $@)))
   ("Type" (return (values 'star :*)))
   ("def" (return (values '|def| $@)))
+  ("[a-zA-Z0-9_]+\\.[a-zA-Z0-9_!?][a-zA-Z0-9_'!?]*" (return (values 'qid $@)))
   ("[a-zA-Z0-9_!?][a-zA-Z0-9_'!?]*" (return (values 'id (symb $@)))))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
@@ -53,7 +54,7 @@
 
 (yacc:define-parser *entry-parser*
   (:start-symbol entry)
-  (:terminals (star id |def| |:=| |.| |,| |;| |:| |(| |)| |{| |}| |[| |]|
+  (:terminals (star qid id |def| |:=| |.| |,| |;| |:| |(| |)| |{| |}| |[| |]|
                     -> => --> |==|))
 
   (decl
@@ -100,6 +101,9 @@
 
   (aterm
    id
+   (qid (lambda (qid)
+          (declare (ignore qid))
+          (error "Qualified identifiers not handled.")))
    (|(| term |)| #'k-2)
    star))
 
