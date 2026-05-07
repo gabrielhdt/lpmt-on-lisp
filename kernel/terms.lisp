@@ -136,7 +136,7 @@ variables."))
 (defun make-name (id &optional mod)
   (make-instance 'name :module mod :id id))
 
-(declaim (ftype (function (pattern pattern &rest *) (values pattern &optional)) make-appl))
+(declaim (ftype (function (pattern pattern &rest t) (values pattern &optional)) make-appl))
 (defun make-appl (op arg &rest arguments)
   "Apply term OP to argument arguments ARG and ARGUMENTS. ARGUMENTS may be
 lists, in which case they are concatenated."
