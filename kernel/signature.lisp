@@ -47,15 +47,10 @@ definition DEFINITION."
 (defun add-rule (sig lhs rhs vars)
   (multiple-value-bind (sym args) (get-args lhs)
     ;; sanity check for rule
-    (aif (find-sig sig sym)
-         (multiple-value-bind (type definition rules) it
-           (let* ((rules (cons (make-rule :lhs args :rhs rhs :vars vars)
-                               rules))
-                  (decl (make-decl
-                         :type type :definition definition :rules rules)))
-             (subst-if (cons sym decl)
-                       (lambda (tree)
-                         (and (consp tree)
-                              (symbolp (car tree))
-                              (eql (car tree) sym)))
-                       sig))))))
+    (multiple-value-bind (ty defn rs) (find-sig sig sym)
+      (let* ((rs (cons (make-rule :lhs args :rhs rhs :vars vars) rs))
+             (decl (make-decl :type ty :definition defn :rules rs)))
+        (subst-if (cons sym decl)
+                  (lambda (tree)
+                    (and (consp tree) (eql (car tree) sym)))
+                  sig)))))
