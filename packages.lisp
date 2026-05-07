@@ -2,7 +2,7 @@
 
 (defpackage :utilities
   (:documentation "General purpose utilities.")
-  (:use #:cl))
+  (:use #:cl #:alexandria))
 
 (defpackage :terms
   (:documentation "Define terms of LPMT and some basic functions.")

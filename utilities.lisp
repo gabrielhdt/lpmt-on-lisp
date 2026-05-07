@@ -4,7 +4,7 @@
 
 (export '(mkstr symb singlep surplus
           aif awhen aand acond aif2 acond2
-          curry))
+          curry if-let))
 
 (defun mkstr (&rest args)
   (with-output-to-string (s)
@@ -23,10 +23,6 @@
     ((null l1) (values l2 t))
     ((null l2) (values nil nil))
     (t (surplus (cdr l1) (cdr l2)))))
-
-(defun curry (fn &rest args)
-  ;; TODO use alexandria version for optimised curry
-  (lambda (&rest nargs) (apply fn (append args nargs))))
 
 (defmacro aif (test-form then-form &optional else-form)
   (let ((it (intern (symbol-name 'it))))
