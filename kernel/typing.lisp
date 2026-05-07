@@ -56,11 +56,9 @@ Either it returns the inferred type of TE or it raises a condition of type
      (let ((head (appl-head te)) (tail (appl-tail te)))
       (let ((hd-dom (infer sig ctx head)))
         (if (prod-p hd-dom)
-            (if (typecheck sig ctx tail (prod-domain hd-dom))
-                (shift -1 (substit 0 (shift 1 tail) (prod-range hd-dom)))
-                (error 'not-convertible :context ctx
-                                        :expected (prod-domain hd-dom)
-                                        :got (infer sig ctx tail)))
+            (progn
+              (typecheck sig ctx tail (prod-domain hd-dom))
+              (shift -1 (substit 0 (shift 1 tail) (prod-range hd-dom))))
             (error 'prod-expected :context ctx :got hd-dom :from head)))))
     ((prod-p te)
      (let ((domain (prod-domain te)) (range (prod-range te)))
@@ -71,14 +69,23 @@ Either it returns the inferred type of TE or it raises a condition of type
 (defun convertible-p (sig te1 te2)
   (or (eq te1 te2) (equalp te1 te2) (equalp (snf sig te1) (snf sig te2))))
 
-(declaim (ftype (function (signature context term term) boolean) typecheck))
+;; REVIEW should the specification be "fail if it does not typecheck", or
+;; "evaluates to true if it typechecks, and fail otherwise"?
+(declaim (ftype (function (signature context term term) *) typecheck))
 (defun typecheck (sig ctx te ty)
+  "Ensure that term TE has type TY in context CTX and signature SIG.
+It is true if it is the case, and it fails with `not-convertible' otherwise.
+
+It is safer to check that `typecheck' doesn't fail rather than check that it
+returns something true."
   (let ((te-ty (infer sig ctx te)))
-    (convertible-p sig te-ty ty)))
+    (or (convertible-p sig te-ty ty)
+        (error 'not-convertible :context ctx :expected ty :got te-ty))))
 
 (declaim (ftype (function (signature context term) term) infer-sort))
 (defun infer-sort (sig ctx te)
+  "Ensure that the type of term TE in signature SIG and context CTX is a sort."
   (let ((ty (infer sig ctx te)))
-    (if (or (star-p ty) (box-p ty))
+    (if (sortp ty)
         ty
         (error 'sort-expected :context ctx :got ty :from te))))

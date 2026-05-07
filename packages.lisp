@@ -15,7 +15,7 @@
    #:term #:prod #:abst #:appl
 
    ;; Recognisers
-   #:term-p #:box-p #:star-p #:prod-p #:abst-p #:appl-p #:vari-p
+   #:term-p #:box-p #:star-p #:sortp #:prod-p #:abst-p #:appl-p #:vari-p
 
    ;; Constructors
    #:make-prod #:make-abst #:make-appl
