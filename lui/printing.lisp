@@ -8,4 +8,4 @@
 
 (defmethod print-object ((te appl) stream)
   (destructuring-appl (op args) te
-   (format stream "~a ~{~a~^ ~}" op args)))
+   (format stream "(~a ~{~a~^ ~})" op args)))
