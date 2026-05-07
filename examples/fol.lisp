@@ -51,7 +51,7 @@
 (defaxiom! neg-i
     (-> (a prop)
         (_ (-> (_ (prf a)) (prf bot)))
-        (prf a)))
+        (prf (neg a))))
 (defaxiom! neg-e
     (-> (a prop)
         (_ (prf (neg a)))
@@ -62,6 +62,7 @@
         (_ (-> (_ (prf (neg a))) (prf bot)))
         (prf a)))
 
+;; (A -> false) -> false
 (defsym! defneg-lr
     (=> (a prop)
         (imp-i (neg a) (imp a bot)
@@ -71,3 +72,14 @@
                               (neg-e a p-neg-a p-a))))))
     (-> (a prop)
         (prf (imp (neg a) (imp a bot)))))
+
+;; false -> (A -> false)
+(defsym! defneg-rl
+    (=> (a prop)
+        (imp-i (imp a bot) (neg a)
+               (=> (h (prf (imp a bot)))
+                   (neg-i a
+                          (=> (h2 (prf a))
+                              (imp-e a bot h h2))))))
+    (-> (a prop)
+        (prf (imp (imp a bot) (neg a)))))
