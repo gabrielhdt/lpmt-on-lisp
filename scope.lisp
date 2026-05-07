@@ -1,6 +1,6 @@
 (in-package :scope)
 
-(declaim (ftype (function (* keyword list) *) scope))
+(declaim (ftype (function (* &optional keyword list) *) scope))
 (defun scope (pt &optional m v)
   "Transform a pre term PT that stand for a term if M is `nil', a rewrite rule
 left-hand side (LHS) if M is `:lhs' or a rewrite-rule right-hand side (RHS) if M
@@ -27,9 +27,10 @@ a RHS). Argument V contains the variables of the traversed binders."
    ((consp pt) (scope* (car pt) (cdr pt) m v))
    (t nil)))
 
+(declaim (ftype (function (* list &optional keyword list) *) scope*))
 (defun scope* (hd pts &optional m v)
-  "Transform the pre-term application of function HD to arguments PTS into a form
-that yield a term when evaluated. Arguments M and V are the same as for
+  "Transform the pre-term application of function HD to arguments PTS into a
+form that yield a term when evaluated. Arguments M and V are the same as for
 `scope'."
   (labels ((self (pts acc)
              (if (endp pts) acc
