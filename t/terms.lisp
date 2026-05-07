@@ -1,6 +1,3 @@
-(defpackage :terms/tests
-  (:use :cl :parachute :utilities :kernel :commands))
-
 (in-package :terms/tests)
 
 (define-test scoping

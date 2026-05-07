@@ -1,6 +1,3 @@
-(defpackage :commands/tests
-  (:use :cl :utilities :kernel :commands :parachute))
-
 (in-package :commands/tests)
 
 (define-test defaxiom

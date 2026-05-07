@@ -1,9 +1,4 @@
-(in-package :kernel)
-(export '(context context-p infer typecheck
-          top-sort rule-error rule-error-culprit
-          application-mismatch application-mismatch-expected
-          application-mismatch-got
-          application-not-prod application-not-prod-operator))
+(in-package :typing)
 
 (declaim (optimize (speed 0) (space 0) (debug 3)))
 
@@ -53,10 +48,10 @@ Either it returns the inferred type of TE or it raises a condition of type
                     (declare (ignore defn rules))
                     typ))
     ((abst-p te)
-     (with-slots (domain body) te
+     (let ((domain (abst-domain te)) (body (abst-body te)))
        (make-prod domain (infer sig (cons domain ctx) body))))
     ((appl-p te)
-     (with-slots (head tail) te
+     (let ((head (appl-head te)) (tail (appl-tail te)))
       (let ((hd-dom (infer sig ctx head)))
         (if (prod-p hd-dom)
             (if (typecheck sig ctx tail (prod-domain hd-dom))
@@ -66,7 +61,7 @@ Either it returns the inferred type of TE or it raises a condition of type
                                              :got (infer sig ctx tail)))
             (error 'application-not-prod :context ctx :operator head)))))
     ((prod-p te)
-     (with-slots (domain range) te
+     (let ((domain (prod-domain te)) (range (prod-range te)))
        (let ((dom-ty (infer sig ctx domain))
              (ran-ty (infer sig (cons domain ctx) range)))
          (cond

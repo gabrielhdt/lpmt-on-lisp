@@ -1,11 +1,4 @@
-(in-package :kernel)
-
-(export
- '(term term-p box-p star-p
-   prod make-prod prod-p prod-domain prod-range
-   abst make-abst abst-p abst-domain abst-body
-   appl make-appl appl-p appl-head appl-tail
-   vari-p substit shift get-args add-args))
+(in-package :terms)
 
 ;; The type of kinds. Sometimes called Kind.
 (defun box-p (thing) (eql :box thing))
@@ -23,7 +16,7 @@
   (domain :star :type term)
   (body 0 :type term))
 
-(defstruct (appl (:constructor make-appl (head tail)))
+(defstruct (appl (:constructor make-appl* (head tail)))
   (head 0 :type term)
   (tail 0 :type term))
 
@@ -66,12 +59,20 @@
                            (substit v s (appl-tail m))))
     ((symbolp m) m)))
 
-(declaim (ftype (function (term &optional list) *) get-args))
-(defun get-args (m &optional args)
+(declaim (ftype (function (term &optional list) (values term list)) appl-args))
+(defun appl-args (m &optional args)
+  "Break an application to return the operator and the arguments as a list.  For
+instance, (appl-args (f a b c)) returns (values f '(a b c))"
   (if (appl-p m)
-      (get-args (appl-head m) (cons (appl-tail m) args))
+      (appl-args (appl-head m) (cons (appl-tail m) args))
       (values m args)))
 
-(declaim (ftype (function (term list) term) add-args))
-(defun add-args (m args)
-  (reduce #'make-appl args :initial-value m))
+(defmacro destructuring-appl ((op args) te &body body)
+  `(multiple-value-bind (,op ,args) (appl-args ,te)
+     ,@body))
+
+(declaim (ftype (function (term (or list term)) term) make-appl))
+(defun make-appl (m args)
+  (if (listp args)
+      (reduce #'make-appl* args :initial-value m)
+      (make-appl* m args)))

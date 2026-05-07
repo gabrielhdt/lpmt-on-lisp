@@ -37,7 +37,9 @@ Dedukti or in Lisp."
 (asdf:defsystem "lpmt-on-lisp/tests"
   :depends-on ("lpmt-on-lisp" "parachute")
   :pathname "t/"
-  :components ((:file "terms")
+	:serial t
+  :components ((:file "packages")
+	             (:file "terms")
                (:file "matching")
                (:file "signature")
                (:file "commands"))

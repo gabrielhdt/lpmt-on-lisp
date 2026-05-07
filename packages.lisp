@@ -2,30 +2,83 @@
 
 (defpackage :utilities
   (:documentation "General purpose utilities.")
-  (:use :cl)
-  (:export :symb :mkstr :it :aif :awhen :acond :aif2 :acond2 :defdelim))
+  (:use #:cl)
+  (:export
+   #:symb #:mkstr #:it #:aif #:awhen #:acond #:aif2 #:acond2 #:defdelim))
 
-(defpackage :kernel
-  (:documentation "Kernel of the lpmt-on-lisp program. It handles terms,
-signatures, reduction and typechecking.")
-  (:use :cl :utilities))
+(defpackage :terms
+  (:documentation "Define terms of LPMT and some basic functions.")
+  (:use #:cl #:utilities)
+  (:nicknames #:tm)
+  (:export
+   ;; Types
+   #:term #:prod #:abst #:appl
+
+   ;; Recognisers
+   #:term-p #:box-p #:star-p #:prod-p #:abst-p #:appl-p #:vari-p
+
+   ;; Constructors
+   #:make-prod #:make-abst #:make-appl
+
+   ;; Accessors
+   #:prod-domain #:prod-range
+   #:abst-domain #:abst-body
+   #:appl-head #:appl-tail #:destructuring-appl
+
+   ;; Functions
+   #:shift #:substit))
+
+(defpackage :signature
+  (:documentation "Define and interact with signatures of symbols. Signatures
+contain types and rewrite rules.")
+  (:use #:cl #:utilities #:terms)
+  (:nicknames #:sig)
+  (:export
+   ;; Signature datatype
+   #:signature #:signature-p #:make-signature #:find-sig #:add-sig
+
+   ;; Rewrite rule datatype
+   #:rule #:rule-p #:rule-rhs #:rule-lhs #:rule-vars #:add-rule))
+
+(defpackage :matching
+  (:use #:cl #:utilities #:terms)
+  (:export #:match #:match* #:binding #:vars-in #:var<= #:varsym-p))
+
+(defpackage :evaluation
+  (:documentation "Reduction using beta and user supplied rewrite rules.")
+  (:use #:cl #:utilities #:terms #:signature #:matching)
+  (:export #:whnf #:snf))
+
+(defpackage :typing
+  (:documentation "Typing algorithms.")
+  (:use #:cl #:utilities #:terms #:signature #:evaluation)
+  (:export
+   #:context #:context-p #:infer #:typecheck
+
+   ;; Conditions raised when infer or typecheck fails
+   #:top-sort #:rule-error #:application-mismatch #:application-not-prod
+
+   ;; Access the data of conditions
+   #:application-mismatch-expected #:application-mismatch-got
+   #:application-not-prod-operator))
 
 (defpackage :scope
   (:documentation "The module scope define a simple grammar to create easily
 terms of the kernel. The functions defined here transform lisp expressions (or
 `pre-terms') into other lisp expressions that when evaluated, create a kernel
 term.")
-  (:use :cl :utilities :kernel)
-  (:export :scope))
+  (:use #:cl #:utilities #:terms #:matching)
+  (:export #:scope))
 
 (defpackage :commands
   (:documentation "This package define high-level commands which can be used as
 a DSL to create signatures in the LPMT. Each declaration command has an
 imperative counterpart (suffixed by a bang `!') that replaces the given
 signature.")
-  (:use :cl :utilities :kernel :scope)
-  (:nicknames :cmd)
-  (:export :*signature*
-   :defaxiom :defaxiom!
-   :defsym :defsym!
-   :defrule :defrule!))
+  (:use #:cl #:utilities #:terms #:signature #:matching #:typing #:scope)
+  (:nicknames #:cmd)
+  (:export
+   #:*signature*
+   #:defaxiom #:defaxiom!
+   #:defsym #:defsym!
+   #:defrule #:defrule!))

@@ -1,5 +1,4 @@
-(in-package :kernel)
-(export '(match match* vars-in var<= varsym-p))
+(in-package :matching)
 
 (declaim (optimize (speed 0) (space 0) (debug 3)))
 
