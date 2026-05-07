@@ -37,15 +37,18 @@ and the semantics are
      `(make-pvar))
     ((symbolp exp)
      `(make-name ',exp))
-    ((and (listp exp) (>= (length exp) 3) (symbolp (car exp))
+    ((and (listp exp) (triplep exp) (symbolp (car exp))
           (equalp (symbol-name (car exp)) "->"))
-     (destructuring-bind (l (var dom) &rest range) exp
+     (destructuring-bind (l bindings range) exp
        (declare (ignore l))
-       (if (singlep range)
-           `(make-prod ,(scope dom vars) ,(scope (car range) (cons var vars)))
-           `(make-prod
-             ,(scope dom vars)
-             ,(scope (cons '-> range) (cons var vars))))))
+       (labels ((scope* (bds vars)
+                  (if (null bds)
+                      (scope range vars)
+                      (destructuring-bind ((var dom) &rest rest) bds
+                        `(make-prod
+                          ,(scope dom vars)
+                          ,(scope* rest (cons var vars)))))))
+         (scope* bindings vars))))
     ((and (listp exp) (>= (length exp) 3) (symbolp (car exp))
           (equalp (symbol-name (car exp)) "=>"))
      (destructuring-bind (l (var dom) &rest body) exp

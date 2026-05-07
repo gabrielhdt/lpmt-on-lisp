@@ -8,9 +8,9 @@
    ;; inference
    (let ((lol:*signature* (sig:make-signature 'ok)))
      (lol:defaxiom! set :*)
-     (lol:defaxiom! el (-> (_ set) :*))
+     (lol:defaxiom! el (-> ((_ set)) :*))
      (lol:defsym! appl
          (=> (s set)
              (x (el s))
-             (p (-> (_ (el s)) (el s)))
+             (p (-> ((_ (el s))) (el s)))
              (p x))))))
