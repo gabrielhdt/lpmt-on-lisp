@@ -1,10 +1,10 @@
-(asdf:defsystem "lpmt-on-lisp"
+(defsystem "lpmt-on-lisp"
   :description "An implementation of lambdaPi calculus modulo on top of Common
 Lisp"
   :version "0.1"
   :author "Gabriel Hondet"
   :license "BSD"
-  :in-order-to ((asdf:test-op (asdf:test-op "lpmt-on-lisp/tests")))
+  :in-order-to ((test-op (test-op "lpmt-on-lisp/tests")))
   :components
   ((:file "packages")
    (:file "utilities" :depends-on ("packages"))
@@ -19,32 +19,31 @@ Lisp"
    (:file "scope" :depends-on ("packages" "kernel"))
    (:file "commands" :depends-on ("packages" "kernel" "scope"))))
 
-(asdf:defsystem "lpmt-on-lisp/cli"
-  :description "A command line application to check LPMT specifications in
-Dedukti or in Lisp."
+(defsystem "lpmt-on-lisp/dk-compat"
+  :description "A compatibility layer between Dedukti files and LPMT-on-Lisp."
   :version "0.1"
   :author "Gabriel Hondet"
   :license "BSD"
   :depends-on ("esrap" "lpmt-on-lisp" "unix-opts")
   :components
-  ((:module "cli"
+  ((:module "dk-compat"
     :serial t
     :components
     ((:file "packages")
-     (:file "lisp-of-dk")
-     (:file "main")))))
+     (:file "dk-parser")
+     (:file "cli")))))
 
-(asdf:defsystem "lpmt-on-lisp/tests"
+(defsystem "lpmt-on-lisp/tests"
   :depends-on ("lpmt-on-lisp" "parachute")
   :pathname "t/"
-	:serial t
+  :serial t
   :components ((:file "packages")
                (:file "kernel")
                (:file "commands")
                (:file "computation"))
-  :perform (asdf:test-op
-            (op c)
-            (uiop:symbol-call :parachute :test
-                              '(:kernel/tests
-                                :commands/tests
-                                :miscellaneous/tests))))
+  :perform (test-op
+            (o c)
+            (symbol-call :parachute :test
+                         '(:kernel/tests
+                           :commands/tests
+                           :miscellaneous/tests))))

@@ -1,4 +1,4 @@
-(in-package :dk-compiler)
+(in-package :dk-parser)
 
 (defrule whitespace (+ (or #\Space #\Tab #\Newline))
   (:constant nil))
@@ -105,8 +105,8 @@
 
 ;; Entry point
 
-(declaim (ftype (function (&optional stream) list) process))
-(defun process (&optional (in *standard-input*))
+(declaim (ftype (function (&optional stream) list) dk-parse))
+(defun dk-parse (&optional (in *standard-input*))
   (let ((text nil))
     (do ((line (read-line in) (read-line in nil nil)))
         ((null line))
