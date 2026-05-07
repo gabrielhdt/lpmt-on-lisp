@@ -40,7 +40,8 @@ Lisp"
   :components ((:file "packages")
                (:file "kernel")
                (:file "commands")
-               (:file "computation"))
+               (:file "computation")
+               (:file "patterns"))
   :perform (test-op
             (o c)
             (symbol-call :parachute :test

@@ -73,11 +73,7 @@ Either it returns the inferred type of TE or it raises a condition of type
 
 (declaim (ftype (function (signature term term) boolean) convertible-p))
 (defun convertible-p (sig te1 te2)
-  (or (equalp te1 te2)                  ;syntactic check
-      (let ((w1 (whnf sig te1)) (w2 (whnf sig te2)))
-        (or (equalp w1 w2)
-            (let ((s1 (snf sig w1)) (s2 (snf sig w2)))
-              (equalp s1 s2))))))
+  (or (eq te1 te2) (equalp te1 te2) (equalp (snf sig te1) (snf sig te2))))
 
 (declaim (ftype (function (signature context term term) boolean) typecheck))
 (defun typecheck (sig ctx te ty)
