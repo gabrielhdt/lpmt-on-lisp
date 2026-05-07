@@ -3,7 +3,7 @@
 #| Pattern matching and rewrite engine correctness |#
 
 (define-test patterns
-  (let ((sig (make-signature)))
+  (let ((sig (make-signature 'patterns)))
     (defaxiom! E :* sig)
     (defaxiom! elt E sig)
     (defaxiom! elt* E sig)

@@ -1,5 +1,7 @@
 (in-package :utilities)
 
+(proclaim '(inline singlep))
+
 (defun mkstr (&rest args)
   (with-output-to-string (s)
     (dolist (a args) (princ a s))))
@@ -7,10 +9,13 @@
 (defun symb (&rest args)
   (values (intern (apply #'mkstr args))))
 
+(defun singlep (thing)
+  (and (consp thing) (not (cdr thing))))
+
 (defmacro aif (test-form then-form &optional else-form)
   (let ((it (intern (symbol-name 'it))))
-   `(let ((,it ,test-form))
-      (if ,it ,then-form ,else-form))))
+    `(let ((,it ,test-form))
+       (if ,it ,then-form ,else-form))))
 
 (defmacro awhen (test-form &body body)
   (let ((it (intern (symbol-name 'it))))
