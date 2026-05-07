@@ -74,3 +74,18 @@ in signature SIG (or `*signature*' if not given)."
 (defmacro defrule! (plhs prhs &optional (sig '*signature*))
   "Same as `defrule' but updates SIG imperatively."
   `(setf ,sig (defrule ,plhs ,prhs ,sig)))
+
+(defmacro defrules ((&optional (sig '*signature*)) &body rules)
+  "Define a bunch of rules RULES in signature SIG (defaults to `*signature*'.
+Rules are added sequentially to the signature."
+  (if (null rules)
+      sig
+      (let ((r1 (car rules))
+            (sig* (gensym)))
+        `(let ((,sig* (defrule ,(car r1) ,(cadr r1) ,sig)))
+           (defrules (,sig*) ,(cdr rules))))))
+
+(defmacro defrules! ((&optional (sig '*signature*)) &body rules)
+  "Define a bunch of rules RULES in signature SIG (defaults to `*signature*'."
+  `(progn
+     ,@(mapcar (lambda (r) `(defrule! ,(car r) ,(cadr r) ,sig)) rules)))

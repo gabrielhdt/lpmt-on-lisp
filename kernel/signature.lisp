@@ -42,8 +42,8 @@ have a definition DEFINITION."
 
 (declaim (ftype (function (signature term function list) signature) add-rule))
 (defun add-rule (sig lhs rhs vars)
-  "Add the rule LHS -> RHS to the signature SIG and return it. VARS contain the
-pattern variables."
+  "Add the rule LHS -> RHS to the signature SIG and return the new signature.
+VARS contain the pattern variables."
   (destructuring-appl (sym args) lhs
     ;; sanity check for rule
     (multiple-value-bind (ty defn rs) (find-sig sig sym)
