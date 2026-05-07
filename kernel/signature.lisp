@@ -142,9 +142,9 @@ NAME is not in SIG."
 (declaim (ftype (function (rw-substit pattern) (values term &optional)) apply-substit-rhs))
 (defun apply-substit-rhs (substitution rhs)
   "Apply the SUBSTITITUTION to RHS."
-  (atmap-atom$ (if (pvarp it)
-                   (cdr (assoc-if (curry #'eqs it) substitution))
-                   it)
+  (atmap-atomos (if (pvarp it)
+                    (cdr (assoc-if (curry #'eqs it) substitution))
+                    it)
     rhs))
 
 (defun pvarsym<= (x y)

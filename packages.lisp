@@ -10,13 +10,13 @@
   (:export
    ;; Types
    #:pattern #:pvar
-   #:term #:atom$ #:sort$ #:vari #:name #:prod #:abst #:appl
+   #:term #:atomos #:sort$ #:vari #:name #:prod #:abst #:appl
 
    ;; Recognisers
    #:pvarp #:termp
    #:boxp #:starp #:sortp
    #:prodp #:abstp #:applp
-   #:atom$p #:varip #:namep
+   #:atomosp #:varip #:namep
 
    ;; Sorts
    #:+star+ #:+box+
