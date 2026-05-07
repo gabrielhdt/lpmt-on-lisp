@@ -84,7 +84,7 @@ Each command comes into two forms, a functional form that takes as parameter a
 signature and returns that signature and an imperative form (suffixed by a bang
 `!')  which replaces the signature.")
   (:export
-   #:*signature*
+   #:*signature* #:reset
    #:defaxiom #:defaxiom!
    #:defsym #:defsym!
    #:defrule #:defrule!

@@ -3,6 +3,10 @@
 (defparameter *signature* (sig:make-signature 'default)
   "A default global signature holding decarations.")
 
+(defun reset ()
+  "Reset the signature to its initial state."
+  (setf *signature* (sig:make-signature 'default)))
+
 (defmacro with-handle-typing-errors (&body body)
   "Execute BODY but pretty prints typing errors."
   `(handler-bind
