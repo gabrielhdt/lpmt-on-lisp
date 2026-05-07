@@ -1,5 +1,6 @@
-(defpackage :terms
+(defpackage :kernel
   (:use :cl)
+  (:nicknames :ker)
   (:export
    :term :term-p
    :abst :make-abst :abst-p :abst-body
@@ -9,10 +10,10 @@
    :shift
    :get-args
    :add-args
-   :whnf
+   :whnf :snf
    :scope))
 
-(in-package :terms)
+(in-package :kernel)
 
 (defstruct (abst (:constructor make-abst (body)))
   "Abstraction"
@@ -65,11 +66,20 @@
        (whnf reduct (cdr stk))))
     (t (add-args m stk))))
 
+(declaim (ftype (function (term) term) snf))
+(defun snf (m)
+  (let ((wm (whnf m)))
+    (cond
+      ((vari-p wm) wm)
+      ((appl-p wm) (make-appl (snf (appl-head wm)) (snf (appl-tail wm))))
+      ((abst-p wm) (make-abst (snf (abst-body wm)))))))
+
+;; TODO move out of kernel
 (declaim (ftype (function (* &optional list) term) scope))
 (defun scope (pt &optional ctx)
   (cond
     ((symbolp pt) (position pt ctx))
-    ((and (listp pt) (and (symbolp (car pt))) (equalp (string (car pt)) "->"))
+    ((and (listp pt) (and (symbolp (car pt))) (equalp (car pt) :->))
      (destructuring-bind (l id body) pt
        (declare (ignore l))
        (make-abst (scope body (cons id ctx)))))
