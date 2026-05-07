@@ -38,6 +38,8 @@ SIG."
 (declaim
  (ftype (function (signature symbol term &optional term) signature) add-sig))
 (defun add-sig (sig sym type &optional definition)
+  "Add symbol SYM of type TYPE to signature SIG. The symbol may have a
+definition DEFINITION."
   (acons sym (make-decl :type type :definition definition :rules nil) sig))
 
 (declaim (ftype (function (signature term function list) signature) add-rule))

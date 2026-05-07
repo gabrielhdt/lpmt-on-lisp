@@ -6,8 +6,7 @@
    :*signature*
    :defaxiom :defaxiom!
    :defsym :defsym!
-   :defrule :defrule!
-   :convertible-p :convertible-p! :not-convertible))
+   :defrule :defrule!))
 
 (in-package :commands)
 
@@ -31,7 +30,7 @@
                 (mapcar #'(lambda (e) (scope e vars)) (cdr pt))))))
 
 (defparameter *signature* nil
-  "Global signature holding symbol definitions.")
+  "A default global signature holding decarations.")
 
 (defmacro defaxiom (sym pty &optional (sig *signature*))
   "Define symbol SYM as a new axiom of type PTY in signature SIG. Defaults to
@@ -72,12 +71,3 @@
 
 (defmacro defrule! (plhs prhs &optional (sig *signature*))
   `(setf ,sig (defrule ,plhs ,prhs ,sig)))
-
-(defmacro convertible-p (pt1 pt2 &optional (sig *signature*))
-  "Test if pre-terms PT1 and PT2 are convertible in signature SIG."
-  (let ((nf1 (gensym))
-        (nf2 (gensym)))
-    `(let ((,nf1 (snf ,sig (scope ',pt1)))
-           (,nf2 (snf ,sig (scope ',pt2))))
-       (when (equalp ,nf1 ,nf2)
-         ,nf1))))

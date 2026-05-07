@@ -39,6 +39,3 @@
            (if (or ,val ,win)
                (let ((it ,val)) (declare (ignorable it)) ,@(cdr cl1))
                (acond2 ,@(cdr clauses)))))))
-
-(define-modify-macro aconsf (k v)
-  (lambda (place k v) (acons k v place)))
