@@ -1,13 +1,13 @@
 (in-package :lpmt-on-lisp.terms)
 
-(export '(ttrav tmap-atom$ atmap-atom$ pvars-in))
+(export '(ttrav tmap-atomos atmap-atomos pvars-in))
 
 (defun ttrav (rec-binder rec-appl &optional (base #'identity))
   "Returns a function that traverses its term given as first argument. The
 function REC-BINDER takes the current subterm as first argument."
   (labels ((self (te)
              (cond
-               ((atom$p te)
+               ((atomosp te)
                 (if (functionp base)
                     (funcall base te)
                     base))
@@ -22,7 +22,7 @@ function REC-BINDER takes the current subterm as first argument."
                            (mapcar #'self args)))))))
     #'self))
 
-(defun tmap-atom$ (base)
+(defun tmap-atomos (base)
   "Return a function that maps the function BASE on the atoms of its
 argument."
   (ttrav (lambda (te bound domain body)
@@ -36,15 +36,15 @@ argument."
            (make-appl op (car args) (cdr args)))
          base))
 
-(defmacro atmap-atom-aux$ (base)
+(defmacro atmap-atom-aux (base)
   (let ((it (intern "IT")))
-    `(tmap-atom$ (lambda (,it)
+    `(tmap-atomos (lambda (,it)
                    (declare (ignorable ,it))
                    ,base))))
 
-(defmacro atmap-atom$ (base te)
+(defmacro atmap-atomos (base te)
   "Map the expression BASE where `it' is bound to the atom over atoms of TE."
-  `(funcall (atmap-atom-aux$ ,base) ,te))
+  `(funcall (atmap-atom-aux ,base) ,te))
 
 (defun pvars-in (te)
   "Gather all pattern variables of TE"

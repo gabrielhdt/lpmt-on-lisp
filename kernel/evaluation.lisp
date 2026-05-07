@@ -127,7 +127,7 @@ signature SIG."))
 
 (defgeneric snf* (sig te))
 
-(defmethod snf* (sig (te atom$))
+(defmethod snf* (sig (te atomos))
   (declare (ignore sig))
   te)
 

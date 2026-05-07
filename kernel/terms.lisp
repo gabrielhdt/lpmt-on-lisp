@@ -7,11 +7,11 @@
 (defclass pattern () ()
   (:documentation "The class of patterns."))
 
-(defclass atom$ (pattern)
+(defclass atomos (pattern)
   ()
   (:documentation "Atomic terms."))
 
-(defclass pvar (atom$)
+(defclass pvar (atomos)
   ((id :type symbol :accessor id :initarg :id))
   (:documentation "Pattern variable. ID may be `nil' if the term it filters can
 be forgotten."))
@@ -20,7 +20,7 @@ be forgotten."))
   (:documentation "The class of all terms. They are patterns without pattern
 variables."))
 
-(defclass sort$ (term atom$)
+(defclass sort$ (term atomos)
   ((id :type symbol :accessor id :initarg :id))
   (:documentation "Sorts of the calculus (in the sense of the PTS)."))
 
@@ -30,11 +30,11 @@ variables."))
 (defparameter +star+ (make-instance 'sort$ :id :star)
   "The type of types. Sometimes called Type.")
 
-(defclass vari (term atom$)
+(defclass vari (term atomos)
   ((index :type integer :accessor index :initarg :index :initform 0))
   (:documentation "Bound variables (represented as de Bruijn indexes"))
 
-(defclass name (term atom$)
+(defclass name (term atomos)
   ((module :type symbol :accessor module :initarg :module)
    (id :type symbol :accessor id :initarg :id))
   (:documentation "A name (a constant or definition typically)."))
@@ -67,8 +67,8 @@ variables."))
 (defun termp (thing)
   (typep thing 'term))
 
-(defun atom$p (thing)
-  (typep thing 'atom$))
+(defun atomosp (thing)
+  (typep thing 'atomos))
 
 (defun boxp (thing)
   (eql thing +box+))
