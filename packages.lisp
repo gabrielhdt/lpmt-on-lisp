@@ -4,7 +4,8 @@
   (:documentation "General purpose utilities.")
   (:use #:cl)
   (:export
-   #:symb #:mkstr #:it #:aif #:awhen #:acond #:aif2 #:acond2 #:defdelim))
+   #:symb #:mkstr #:singlep #:it #:aif #:awhen #:acond #:aif2 #:acond2
+   #:defdelim))
 
 (defpackage :terms
   (:documentation "Define terms of LPMT and some basic functions.")
@@ -36,6 +37,7 @@ contain types and rewrite rules.")
   (:export
    ;; Signature datatype
    #:signature #:signature-p #:make-signature #:find-sig #:add-sig
+   #:import-sig
 
    ;; Rewrite rule datatype
    #:rule #:rule-p #:rule-rhs #:rule-lhs #:rule-vars #:add-rule))

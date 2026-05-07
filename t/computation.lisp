@@ -10,7 +10,7 @@
   (is equalp (make-appl 'f (make-appl 'f 'x)) (iterate 2 'f 'x)))
 
 (define-test triangle
-  (let ((sig (make-signature)))
+  (let ((sig (make-signature 'triangle)))
     (defaxiom! Nat :* sig)
     (defaxiom! zero Nat sig)
     (defaxiom! succ (-> x Nat Nat) sig)

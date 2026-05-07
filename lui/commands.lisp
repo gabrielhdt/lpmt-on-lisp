@@ -1,6 +1,6 @@
 (in-package :commands)
 
-(defparameter *signature* nil
+(defparameter *signature* (signature:make-signature 'default)
   "A default global signature holding decarations.")
 
 (defmacro with-handle-typing-errors (&body body)

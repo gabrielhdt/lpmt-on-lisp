@@ -17,12 +17,19 @@
       (whnf nil #[(=> x :star x) (=> x :star (=> y :star (y x)))])
       #[=> x :star (=> y :star (y x))]))
 
-(define-test basics
-  (true (signature-p (make-signature))))
+(define-test signature
+  (let ((sig1 (make-signature 'sig1))
+        (sig2 (make-signature 'sig2)))
+    (defaxiom! foo :* sig1)
+    (setf sig2 (import-sig sig2 sig1))
+    (defaxiom! bar sig1.foo sig2)
+    (true (signature-p sig1))
+    (true (signature-p sig2))
+    (is equalp (infer sig2 nil 'bar) 'sig1.foo)))
 
 (define-test infer
   :depends-on (scoping evaluation)
-  (let* ((sig (make-signature))
+  (let* ((sig (make-signature 'foo))
          (sig (add-sig sig 'I :star))
          (idI #[=> x I x])
          (id-ty #[-> x I I]))

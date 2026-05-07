@@ -3,6 +3,7 @@
 Lisp"
   :version "0.1"
   :author "Gabriel Hondet"
+  :depends-on ("cl-ppcre" "alexandria" "anaphora")
   :license "BSD"
   :in-order-to ((test-op (test-op "lpmt-on-lisp/tests")))
   :serial t
