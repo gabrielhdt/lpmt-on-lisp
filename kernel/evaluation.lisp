@@ -1,6 +1,20 @@
 (in-package :kernel)
 (export '(whnf snf))
 
+(declaim (optimize (speed 0) (space 0) (debug 3)))
+
+(defun match-reduce (args rules)
+  "Match arguments ARGS against rewrite rules RULES. It returns the result of
+the reduction along with the arguments that have not been matched, if any."
+  (if (null rules)
+      (values nil nil)
+      (with-slots (lhs rhs vars) (car rules)
+        (aif (match* lhs args)
+             (multiple-value-bind (b stk) it
+               (let ((vars (mapcar (lambda (v) (binding v b)) vars)))
+                 (values (apply rhs vars) stk)))
+             (match-reduce args (cdr rules))))))
+
 (declaim (ftype (function (signature term) term) whnf))
 (defun whnf (sig m)
   (labels
@@ -11,11 +25,16 @@
            (self
             (shift -1 (substit 0 (shift 1 (car stk)) (abst-body m)))
             (cdr stk)))
-          ((and (symbolp m)
-                (multiple-value-bind (type defn) (find-sig sig m)
-                  (declare (ignore type))
-                  defn))
-           (self it stk))
+          ((symbolp m)
+           ;; Can't use the `it' with the multiple values
+           (multiple-value-bind (type defn rules) (find-sig sig m)
+             (declare (ignore type))
+             (cond
+               (defn (self defn stk))
+               (rules
+                (multiple-value-bind (red stk) (match-reduce stk rules)
+                  (self red stk)))
+               (t (add-args m stk)))))
           (t (add-args m stk)))))
     (self m nil)))
 

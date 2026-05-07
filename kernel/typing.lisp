@@ -1,11 +1,14 @@
 (in-package :kernel)
 (export '(context context-p infer typecheck))
 
+(declaim (optimize (speed 0) (space 0) (debug 3)))
+
 (defun context-p (thing)
-  (and (listp thing) (every #'term-p thing)))
+  (when (listp thing)
+    (every #'term-p thing)))
 
 (deftype context ()
-  '(satisfies context-p))
+  (and 'list '(satisfies context-p)))
 
 (declaim (ftype (function (signature context term) term) infer))
 (defun infer (sig ctx te)

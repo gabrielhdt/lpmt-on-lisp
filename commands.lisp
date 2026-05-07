@@ -6,6 +6,7 @@
    :*signature*
    :defaxiom :defaxiom!
    :defsym :defsym!
+   :defrule :defrule!
    :convertible-p :convertible-p! :not-convertible))
 
 (in-package :commands)
@@ -32,16 +33,14 @@
 (defparameter *signature* nil
   "Global signature holding symbol definitions.")
 
-;; TODO: increase computation done at compile time, potentially check terms at
-;; compile time
-
 (defmacro defaxiom (sym pty &optional (sig *signature*))
   "Define symbol SYM as a new axiom of type PTY in signature SIG. Defaults to
 `*signature*'"
-  (let ((ty (gensym)))
-    `(let ((,ty (infer ,sig nil (scope ',pty))))
+  (let ((ty (gensym)) (dty (gensym)))
+    `(let* ((,dty (scope ',pty))
+            (,ty (infer ,sig nil ,dty)))
        (if (or (box-p ,ty) (star-p ,ty))
-           (add-sig ,sig ',sym ,ty)))))
+           (add-sig ,sig ',sym ,dty)))))
 
 (defmacro defaxiom!  (sym pty &optional (sig *signature*))
   `(setf ,sig (defaxiom ,sym ,pty ,sig)))
@@ -60,6 +59,19 @@
 
 (defmacro defsym! (sym pte &optional pty (sig *signature*))
   `(setf ,sig  (defsym ,sym ,pte ,pty ,sig)))
+
+(defmacro defrule (plhs prhs &optional (sig *signature*))
+  (let ((lhs (gensym))
+        (rhs (gensym))
+        (vars (sort (vars-in plhs)
+                    (lambda (s u) (string<= (symbol-name s)
+                                            (symbol-name u))))))
+    `(let ((,lhs (scope ',plhs))
+           (,rhs (lambda ,vars (scope ,prhs))))
+       (add-rule ,sig ,lhs ,rhs ',vars))))
+
+(defmacro defrule! (plhs prhs &optional (sig *signature*))
+  `(setf ,sig (defrule ,plhs ,prhs ,sig)))
 
 (defmacro convertible-p (pt1 pt2 &optional (sig *signature*))
   "Test if pre-terms PT1 and PT2 are convertible in signature SIG."

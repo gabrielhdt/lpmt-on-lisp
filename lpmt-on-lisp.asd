@@ -11,6 +11,7 @@ Lisp"
     :depends-on ("utilities")
     :components ((:file "terms")
                  (:file "signature" :depends-on ("terms"))
+                 (:file "matching" :depends-on ("terms"))
                  (:file "evaluation" :depends-on ("terms" "signature"))
                  (:file "typing"
                   :depends-on ("terms" "signature" "evaluation"))))
@@ -20,7 +21,13 @@ Lisp"
   :depends-on ("lpmt-on-lisp" "parachute")
   :pathname "t/"
   :components ((:file "terms")
+               (:file "matching")
+               (:file "signature")
                (:file "commands"))
   :perform (asdf:test-op
             (op c)
-            (uiop:symbol-call :parachute :test '(:terms/tests :commands/tests))))
+            (uiop:symbol-call :parachute :test
+                              '(:terms/tests
+                                :matching/tests
+                                :signature/tests
+                                :commands/tests))))
