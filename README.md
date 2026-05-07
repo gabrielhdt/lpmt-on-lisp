@@ -69,12 +69,27 @@ which defines name `NAME` to be term `DEFN` of type `TYPE` in signature `SIG`.
 It returns the signature `SIG` updated. The type is optional and can be inferred
 from the definition.
 
-**Note:** in both `defaxiom` and `defsym`, the signature is optional. If it is
-not provided, the default signature `commands:*signature*` is used.
+Rewrite rules add computational capabilities to the calculus. Any symbol defined
+with `defaxiom` can appear in rewrite rules to trigger computation that extend
+the equivalence used to compare types.
 
-**Note:** both `defaxiom` and `defsym` have destructive variants that do not
-return an update signature but modifies in-place the signature given as
-argument. These variants are named `defaxiom!` and `defsym!`.
+``` common-lisp
+(defrule LHS RHS &optional SIG)
+(defrules (&optional SIG) &body RULES)
+```
+
+The command `defrule` adds a single rewrite rule mapping instances of `LHS` to
+`RHS` to the signature `SIG`. The command `defrules` allows to add a bunch of
+rewrite rules where `RULES` is a list of the form `((LHS RHS)*)` where `LHS`
+are left-hand sides and `RHS` are right-hand sides.
+
+**Note:** in all commands the signature is optional.
+If it is not provided, the default signature `commands:*signature*` is used.
+
+**Note:** each command have destructive variants that do not
+return an updated signature but that modify in-place the signature given as
+argument.
+These variants are suffixed with a bang `!` (`defaxiom!`, `defsym!`, `defrule!` &c.)
 
 ## Dedukti2 compatibility
 

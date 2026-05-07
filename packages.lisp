@@ -83,7 +83,8 @@ signature.")
    #:infer* #:typecheck*
    #:defaxiom #:defaxiom!
    #:defsym #:defsym!
-   #:defrule #:defrule!))
+   #:defrule #:defrule!
+   #:defrules #:defrules!))
 
 (defpackage :printing
   (:documentation "Printing functions for terms.")
