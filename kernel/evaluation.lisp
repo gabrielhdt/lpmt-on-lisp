@@ -10,13 +10,13 @@
   (and (pvarp thing) (null (id thing))))
 
 (declaim (ftype
-          (function (pattern term &optional function)
+          (function (pattern term &optional (or null function))
                     (values rw-substit boolean &optional))
           match1))
 (defun match1 (p x &optional red)
   "Match term X against pattern P and return the substitution binding pattern
-variables of P to subterms of X. X may be reduced using RED to make it match the
-pattern.
+variables of P to subterms of X. When RED is not NIL
+X may be reduced using RED to make it match the pattern.
 
 Non linearity is not handled by this function, the same pattern variables may be
 bound several times in the returned substitution."
