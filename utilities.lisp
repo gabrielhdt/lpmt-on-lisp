@@ -1,6 +1,6 @@
 (defpackage :utilities
   (:use :cl)
-  (:export :it :aif :awhen :acond :aconsf))
+  (:export :it :aif :awhen :acond :aif2 :acond2 :defdelim))
 
 (in-package :utilities)
 
@@ -23,5 +23,32 @@
                (let ((,it ,sym)) (declare (ignorable ,it)) ,@(cdr cl1))
                (acond ,@(cdr clauses)))))))
 
-(define-modify-macro aconsf (k v)
-  (lambda (place k v) (acons k v place)))
+(defmacro aif2 (test &optional then else)
+  (let ((win (gensym)))
+    `(multiple-value-bind (it ,win) ,test
+       (declare (ignorable it))
+       (if (or it ,win) ,then ,else))))
+
+(defmacro acond2 (&rest clauses)
+  (if (null clauses)
+      nil
+      (let ((cl1 (car clauses))
+            (val (gensym))
+            (win (gensym)))
+        `(multiple-value-bind (,val ,win) ,(car cl1)
+           (if (or ,val ,win)
+               (let ((it ,val)) (declare (ignorable it)) ,@(cdr cl1))
+               (acond2 ,@(cdr clauses)))))))
+
+(defmacro defdelim (left right parms &body body)
+  `(ddfn ,left ,right (lambda ,parms ,@body)))
+
+(let ((rpar (get-macro-character #\))))
+  (defun ddfn (left right fn)
+    (set-macro-character right rpar)
+    (set-dispatch-macro-character
+     #\# left
+     (lambda (stream ch1 ch2)
+       (declare (ignore ch1 ch2))
+       (apply fn
+              (read-delimited-list right stream t))))))
