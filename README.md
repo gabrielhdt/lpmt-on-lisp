@@ -30,12 +30,51 @@ scoper,
 
  LPMT | LPMT-on-Lisp | Dedukti2
 ---|---|---
+`*` | `:star` or `:*` | `Type`
 `λ x : E, t` | `(=> x E t)` | `(x : E) -> t`
 `Π x : E, T` | `(-> x E t)` | `(x : E) => t`
-`t u` | `t u` | `t u`
-`constant ` | `'constant` | `constant`
+`t u` | `(t u)` | `t u`
+`f ` | `f` | `f`
+
+Hence the grammar of terms is described by
+```
+M, N ::= :* | x | f | (=> x M N) | (-> x M N) | (M N)
+```
+where `x` is a variable and `f` a constant of the signature.
 
 ### Signature
+
+An LPMT specification is made of axioms, definitions and theorems.
+Axioms can also be seen as uninterpreted constants, and definitions and theorems
+as interpreted constants. Furthermore, theorems can be seen as definitions whose
+body is a proof, and whose type is a proposition.
+
+An axiom, or uninterpreted constant is declared with the macro `defaxiom`,
+
+``` common-lisp
+(defaxiom NAME TYPE &optional SIG)
+```
+
+which declares the axiom `NAME` of type `TYPE` in signature `SIG`, and return
+the new signature.
+
+To have more compact specifications, definitions are available. A name can be
+defined by a term with the macro `defsym`,
+
+``` common-lisp
+(defsym NAME DEFN &optional TYPE SIG)
+```
+
+which defines name `NAME` to be term `DEFN` of type `TYPE` in signature `SIG`.
+It returns the signature `SIG` updated. The type is optional and can be inferred
+from the definition.
+
+**Note:** in both `defaxiom` and `defsym`, the signature is optional. If it is
+not provided, the default signature `commands:*signature*` is used.
+
+**Note:** both `defaxiom` and `defsym` have destructive variants that do not
+return an update signature but modifies in-place the signature given as
+argument. These variants are named `defaxiom!` and `defsym!`.
 
 ## Dedukti2 compatibility
 
