@@ -62,23 +62,25 @@ Otherwise, `return `nil' and `nil'."
                (t (recnls (cdr bindings) (cons (car bindings) usubst))))))
     (recnls subst)))
 
+;; TODO pass the reduction as argument to MATCH-STK
 (defun match-stk (sig rules stk)
   "Match STK against RULES."
-  (if (null rules)
-      (values nil nil)
-      (with-slots (lhs rhs) (car rules)
-        (labels ((match* (lhs stk &optional binds)
-                   (cond
-                     ((endp lhs)
-                      (values binds stk))
-                     ((and (consp lhs) (endp stk))
-                      (values nil nil))
-                     (t (aif2 (match1 (car lhs) (car stk) (curry #'whnf sig))
-                              (match* (cdr lhs) (cdr stk) (append it binds))
-                              (values nil nil))))))
-          (aif2 (aand (match* lhs stk) (non-linearity-solve sig it))
-                (values (apply-substit-rhs it rhs) (surplus lhs stk))
-                (match-stk sig (cdr rules) stk))))))
+  (unless (endp rules)
+    (with-slots (lhs rhs) (car rules)
+      (labels ((match* (lhs stk &optional binds)
+                 (cond
+                   ((endp lhs)
+                    (values binds stk t))
+                   ((and (consp lhs) (endp stk))
+                    nil)
+                   (t (aif2 (match1 (car lhs) (car stk) (curry #'whnf sig))
+                            (match* (cdr lhs) (cdr stk) (append it binds)))))))
+        (multiple-value-bind (substitution rstk win) (match* lhs stk)
+          (if win
+              (aif2 (non-linearity-solve sig substitution)
+                    (values (apply-substit-rhs it rhs) rstk)
+                    (values nil nil))
+              (match-stk sig (cdr rules) stk)))))))
 
 (defgeneric whnf (sig m &optional stk)
   (:documentation "Weak head normal form of term M applied to stack STK in
