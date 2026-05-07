@@ -1,11 +1,16 @@
 (in-package #:ok-ko/test)
 
-(defparameter *ok* (directory "t/ok/*.lisp")
-  "Lisp files containing theories that should typecheck. Path relative to the
-ASDF file.")
+;; High level integration tests
 
 (parachute:define-test ok
   (finish
-   (dolist (f *ok*)
-     (let ((commands:*signature* (sig:make-signature 'ok)))
-       (load f)))))
+   ;; Typing variables that occur in types. See the variable case of type
+   ;; inference
+   (let ((commands:*signature* (signature:make-signature 'ok)))
+     (commands:defaxiom! set :*)
+     (commands:defaxiom! el (-> (_ set) :*))
+     (commands:defsym! appl
+         (=> (s set)
+             (x (el s))
+             (p (-> (_ (el s)) (el s)))
+             (p x))))))
