@@ -1,0 +1,11 @@
+(in-package :common-lisp-user)
+
+(defpackage :dk-parser
+  (:documentation "Provide a parser that transform Dedukti entries to Lisp
+forms.")
+  (:use #:cl #:esrap #:utilities)
+  (:export #:dk-parse))
+
+(defpackage :cli
+  (:use #:cl)
+  (:export #:toplevel))

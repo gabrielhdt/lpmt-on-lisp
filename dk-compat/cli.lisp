@@ -38,7 +38,7 @@ required to type check it."
           (when-option (options :module)
             (print `(defpackage ,it (:use #:common-lisp)))
             (print `(in-package ,it)))
-          (dolist (ex (dkc:process))
+          (dolist (ex (dk-parser:dk-parse))
             (print ex))
           (terpri)
           (uiop:quit))
