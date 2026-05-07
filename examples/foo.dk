@@ -1,2 +1,3 @@
+(; A trivial example ;)
 A: Type.
 foo : (x : A) -> A.

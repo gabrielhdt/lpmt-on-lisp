@@ -6,21 +6,23 @@
   (if (null vars) pat
       (subst-vars (cdr vars) (subst (symb #\? (car vars)) (car vars) pat))))
 
-(cl-lex:define-string-lexer dk-lex
-  ("\\." (return (values '|.| $@)))
-  ("," (return (values '|,| $@)))
-  (":" (return (values '|:| $@)))
+(cl-lex:define-string-lexer lexer
+  ;; FIXME: doesn't handle nested comments
+  "\\(;([^;]|;[^\\)])*;\\)"      ;ignore comments
   ("==" (return (values '|==| $@)))
+  ("-->" (return (values '--> $@)))
+  ("->" (return (values '-> $@)))
+  ("=>" (return (values '=> $@)))
+  (":=" (return (values '|:=| $@)))
   ("\\[" (return (values '|[| $@)))
   ("\\]" (return (values '|]| $@)))
   ("\\{" (return (values '|{| $@)))
   ("\\}" (return (values '|}| $@)))
   ("\\(" (return (values '|(| $@)))
   ("\\)" (return (values '|)| $@)))
-  ("-->" (return (values '--> $@)))
-  ("->" (return (values '-> $@)))
-  ("=>" (return (values '=> $@)))
-  (":=" (return (values '|:=| $@)))
+  ("\\." (return (values '|.| $@)))
+  ("," (return (values '|,| $@)))
+  (":" (return (values '|:| $@)))
   ("_" (return (values '_ $@)))
   ("Type" (return (values 'star :*)))
   ("def" (return (values '|def| $@)))
@@ -33,25 +35,28 @@
     b)
   (defun term-parse-product (p1 id c dom p2 ar ran)
     (declare (ignore p1 c p2 ar))
-    `(-> ,id ,dom ,ran))
+    `(:-> ,id ,dom ,ran))
   (defun gen-product (id c dom ar ran)
     (declare (ignore c ar))
-    `(-> ,id ,dom ,ran))
+    `(:-> ,id ,dom ,ran))
   (defun term-parse-arrow (dom ar ran)
     (declare (ignore ar))
-    `(-> _ ,dom ,ran))
+    `(:-> :_ ,dom ,ran))
   (defun term-parse-abst (p1 id c dom p2 ar body)
     (declare (ignore p1 c p2 ar))
-    `(=> ,id ,dom ,body))
+    `(:=> ,id ,dom ,body))
   (defun gen-rule (b1 ctx b2 lhs ar rhs)
     (declare (ignore b1 b2 ar))
     (let ((lhs (subst-vars ctx lhs))
           (rhs (subst-vars ctx rhs)))
-      `(commands:defrule! ,lhs ,rhs))))
+      `(commands:defrule! ,lhs ,rhs)))
+  (defun gen-rule-empty (b1 b2 lhs ar rhs)
+    (gen-rule b1 nil b2 lhs ar rhs)))
 
 (yacc:define-parser *entry-parser*
   (:start-symbol entry)
-  (:terminals (star id |def| |:=| |.| |,| |;| |:| |(| |)| |{| |}| |[| |]| -> => --> |==|))
+  (:terminals (star id |def| |:=| |.| |,| |;| |:| |(| |)| |{| |}| |[| |]|
+               -> => --> |==|))
 
   (decl
    (id |:| term (lambda (id c te) (declare (ignore c)) (cons id te)))
@@ -62,7 +67,8 @@
    (decl |,| context (lambda (d c ctx) (declare (ignore c)) (cons d ctx))))
 
   (rule
-   (|[| context |]| term |-->| term #'gen-rule))
+   (|[| context |]| term |-->| term #'gen-rule)
+   (|[| |]| term |-->| term #'gen-rule-empty))
 
   (entry
    (|def| id |:| term (lambda (def id c ty)
@@ -75,7 +81,7 @@
                          (declare (ignore d ce))
                          `(commands:defsym! ,id ,te)))
    (|def| id |:| term |:=| term (lambda (d id co ty ce te)
-                                  (declare (ignore (d co ce)))
+                                  (declare (ignore d co ce))
                                   `(commands:defsym! ,id ,te ,ty)))
    rule)
 
@@ -97,6 +103,9 @@
 
 ;; Entry point
 
+(defun parse-entry (ent)
+  (yacc:parse-with-lexer (lexer ent) *entry-parser*))
+
 (declaim (ftype (function (&optional stream) *) dk-parse))
 (defun dk-parse (&optional (in *standard-input*))
   (let ((text nil))
@@ -107,5 +116,4 @@
     (setf text (format nil "~{~a~%~^~}" (nreverse text)))
     (let ((entries (cl-ppcre:split "\\.\\s+" text)))
       ;; Entries are split (the dot disappears)
-      (mapcar (lambda (e) (yacc:parse-with-lexer (dk-lex e) *entry-parser*))
-              entries))))
+      (mapcar #'parse-entry entries))))
