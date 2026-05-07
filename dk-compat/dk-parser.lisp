@@ -36,26 +36,62 @@
     b)
   (defun term-parse-product (p1 id c dom p2 ar ran)
     (declare (ignore p1 c p2 ar))
-    `(:-> ,id ,dom ,ran))
+    `(:-> ((,id ,dom)) ,ran))
   (defun gen-product (id c dom ar ran)
     (declare (ignore c ar))
-    `(:-> ,id ,dom ,ran))
+    `(:-> ((,id ,dom)) ,ran))
   (defun term-parse-arrow (dom ar ran)
     (declare (ignore ar))
-    `(:-> :_ ,dom ,ran))
+    `(:-> ((:_ ,dom)) ,ran))
   (defun term-parse-abst (p1 id c dom p2 ar body)
     (declare (ignore p1 c p2 ar))
-    `(:=> ,id ,dom ,body))
+    `(:=> ((,id ,dom)) ,body))
   (defun gen-rule (b1 ctx b2 lhs ar rhs)
     (declare (ignore b1 b2 ar))
     (list (subst-vars ctx lhs) (subst-vars ctx rhs)))
   (defun gen-rule-empty (b1 b2 lhs ar rhs)
     (gen-rule b1 '() b2 lhs ar rhs)))
 
+;; Parse terms
+
+(yacc:define-parser *term-parser*
+  (:start-symbol term)
+  (:terminals (star qid id |(| |)| |:| -> =>))
+
+  (term
+   (|(| id |:| sterm |)| -> term #'term-parse-product)
+   (id |:| sterm -> term #'gen-product)
+   (sterm -> term #'term-parse-arrow)
+   (|(| id |:| sterm |)| => term #'term-parse-abst)
+   sterm)
+  
+  (sterm
+   aterm
+   (sterm aterm))
+
+  (aterm
+   id
+   (qid (lambda (qid)
+          (declare (ignore qid))
+          (error "Qualified identifiers not handled.")))
+   (|(| term |)| #'k-2)
+   star))
+
+(defun dk-term-parse (inp)
+  (cond
+    ((stringp inp)
+     (yacc:parse-with-lexer (lexer inp) *term-parser*))
+    ((streamp inp)
+     (yacc:parse-with-lexer
+      (lexer (alexandria:read-stream-content-into-string inp))
+      *term-parser*))))
+
 (yacc:define-parser *entry-parser*
   (:start-symbol entry)
-  (:terminals (star qid id |def| |:=| |.| |,| |;| |:| |(| |)| |{| |}| |[| |]|
-                    -> => --> |==|))
+  (:terminals
+   (star qid id |def|
+         |:=| |.| |,| |;| |:| |(| |)| |{| |}| |[| |]|
+         -> => --> |==|))
 
   (decl
    (id |:| term (lambda (id c te) (declare (ignore c)) (cons id te)))
@@ -120,6 +156,6 @@
       (push line text))
     ;; Concatenate stdin joining with newlines
     (setf text (format nil "~{~a~%~^~}" (nreverse text)))
-    (let ((entries (cl-ppcre:split "\\.\\s+" text)))
+    (let ((entries (split-sequence:split-sequence #\. text)))
       ;; Entries are split (the dot disappears)
       (mapcar #'parse-entry entries))))

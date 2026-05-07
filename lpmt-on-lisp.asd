@@ -29,7 +29,7 @@ Lisp"
   :version "0.2"
   :author "Gabriel Hondet"
   :license "BSD"
-  :depends-on ("cl-ppcre" "cl-lex" "yacc" "lpmt-on-lisp" "unix-opts")
+  :depends-on ("cl-lex" "yacc" "lpmt-on-lisp" "unix-opts" "split-sequence")
   :components
   ((:module "dk-compat"
     :serial t
