@@ -27,7 +27,7 @@
          (idI #[=> x I x])
          (id-ty #[-> x I I]))
     (with-shuffling
-     (true (typecheck sig nil idI id-ty)))))
+     (finish (typecheck sig nil idI id-ty)))))
 
 (define-test match
   (multiple-value-bind (b win) (match '(x y) '(x y))

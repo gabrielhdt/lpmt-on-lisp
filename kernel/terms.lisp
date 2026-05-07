@@ -6,6 +6,10 @@
 ;; The type of types. Sometimes called Type.
 (defun star-p (thing) (eql :star thing))
 
+(defun sortp (thing)
+  "True iff THING is a sort."
+  (or (star-p thing) (box-p thing)))
+
 (defstruct (prod (:constructor make-prod (domain range)))
   "Dependent (or not) product, also noted (Πx: D, R) or ((x: D) → R)."
   (domain :star :type term)

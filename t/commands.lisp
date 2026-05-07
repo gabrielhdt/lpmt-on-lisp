@@ -7,7 +7,7 @@
     (with-shuffling
       (true sig)
       (true (signature-p sig))
-      (false (defsym idI (=> x I I) (-> x I I) sig)))))
+      (fail (defsym err (=> x I I) (-> x I I) sig)))))
 
 (define-test defrule
     (let* ((sig (make-signature))

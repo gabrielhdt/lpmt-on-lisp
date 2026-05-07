@@ -4,7 +4,7 @@
   "A default global signature holding decarations.")
 
 (defmacro with-handle-typing-errors (&body body)
-  "Execute BODY handling the errors that may come from typing."
+  "Execute BODY but pretty prints typing errors."
   `(handler-bind
        ((box-not-typable (lambda (c)
                            (declare (ignore c))
@@ -28,19 +28,12 @@ but it has type \"~a\""
                     (prod-expected-from c) (prod-expected-got c)))))
      ,@body))
 
-(defun infer* (sig ctx te)
-  "Like infer, but with error management."
-  (with-handle-typing-errors (infer sig ctx te)))
-(defun typecheck* (sig ctx te ty)
-  "Like typecheck, but with error management."
-  (with-handle-typing-errors (typecheck sig ctx te ty)))
-
 (defmacro defaxiom (sym pty &optional (sig *signature*))
   "Define symbol SYM as a new axiom of type PTY in signature SIG (or
 `*signature*' if not given)."
   (let ((ty (gensym))
         (dty (scope pty)))
-    `(let ((,ty (infer* ,sig nil ,dty)))
+    `(let ((,ty (infer ,sig nil ,dty)))
        (if (or (box-p ,ty) (star-p ,ty))
            (add-sig ,sig ',sym ,dty)))))
 
@@ -53,9 +46,11 @@ but it has type \"~a\""
 if not given). If the type PTY is not given, it is inferred."
   (let ((te (scope pte))
         (ty (if pty (scope pty))))
-    `(if (and ,ty (typecheck* ,sig nil ,te ,ty))
-         (add-sig ,sig ',sym ,ty ,te)
-         (aif (infer* ,sig nil ,te)
+    `(if ,ty
+         (progn
+          (typecheck ,sig nil ,te ,ty)
+          (add-sig ,sig ',sym ,ty ,te))
+         (aif (infer ,sig nil ,te)
               (if (infer-sort ,sig nil it)
                   (add-sig ,sig ',sym it ,te))))))
 
