@@ -1,8 +1,15 @@
 (defpackage :utilities
   (:use :cl)
-  (:export :it :aif :awhen :acond :aif2 :acond2 :defdelim))
+  (:export :symb :mkstr :it :aif :awhen :acond :aif2 :acond2 :defdelim))
 
 (in-package :utilities)
+
+(defun mkstr (&rest args)
+  (with-output-to-string (s)
+    (dolist (a args) (princ a s))))
+
+(defun symb (&rest args)
+  (values (intern (apply #'mkstr args))))
 
 (defmacro aif (test-form then-form &optional else-form)
   `(let ((it ,test-form))

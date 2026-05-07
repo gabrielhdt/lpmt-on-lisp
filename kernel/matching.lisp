@@ -1,5 +1,5 @@
 (in-package :kernel)
-(export '(match match* vars-in varsym-p))
+(export '(match match* vars-in var<= varsym-p))
 
 (declaim (optimize (speed 0) (space 0) (debug 3)))
 
@@ -40,6 +40,10 @@ than X."
       (if (var-p expr) (list expr))
       (union (vars-in (car expr) atom-p)
              (vars-in (cdr expr) atom-p))))
+
+(defun var<= (v w)
+  "Comparison function for variables."
+  (string<= (symbol-name v) (symbol-name w)))
 
 (defun var-p (x)
   (and (symbolp x) (eq (char (symbol-name x) 0) #\?)))

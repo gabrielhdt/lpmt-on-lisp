@@ -4,6 +4,11 @@ This project adheres to [Semantic versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Command line interface "lolcheck"
+- Basic Dedukti parsing
+
 ## [0.1] -- 2021-08-02
 
 ### Added
