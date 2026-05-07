@@ -81,7 +81,9 @@ condition of type `typing-error'."))
 
 (declaim (ftype (function (signature term term) boolean) convertible-p))
 (defun convertible-p (sig te1 te2)
-  (or (eq te1 te2) (equalp te1 te2) (equalp (snf sig te1) (snf sig te2))))
+  (or (eq te1 te2)                      ;pointer equality
+      (eqs te1 te2)                     ;syntactic equality
+      (equalp (snf sig te1) (snf sig te2))))
 
 ;; REVIEW should the specification be "fail if it does not typecheck", or
 ;; "evaluates to true if it typechecks, and fail otherwise"?
