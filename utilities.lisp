@@ -2,8 +2,8 @@
 
 (proclaim '(inline curry))
 
-(export '(mkstr symb singlep surplus
-          aif awhen aand acond aif2 acond2
+(export '(mkstr symb singlep couplep triplep
+          surplus aif awhen aand acond aif2 acond2
           curry if-let))
 
 (defun mkstr (&rest args)
@@ -15,6 +15,14 @@
 
 (defun singlep (thing)
   (and (consp thing) (not (cdr thing))))
+
+(defun couplep (thing)
+  (and (consp thing) (singlep (cdr thing))))
+
+(defun triplep (thing)
+  (and (consp thing) (couplep (cdr thing))))
+
+(assert (triplep '(foo ((bar baz)) frobz)))
 
 (defun surplus (l1 l2)
   "Return the sublist X of L2 such that L2 is (append Y X) and (= (length L1)
