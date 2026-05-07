@@ -1,12 +1,12 @@
-(defpackage :commands/test
-  (:use :cl :utilities :kernel :commands :fiveam))
+(defpackage :commands/tests
+  (:use :cl :utilities :kernel :commands :parachute))
 
-(in-package :commands/test)
+(in-package :commands/tests)
 
-(test defaxiom
-  (let ((s (defaxiom I :star nil)))
-    (is (and s (signature-p s))))
+(define-test defaxiom
   (let* ((sig (defaxiom I :star nil))
          (sig (defsym idI (:=> x I x) (:-> x I I) sig)))
-    (is (and sig (signature-p sig)))
-    (is (null (defsym idI (:=> x I I) (:-> x I I) sig)))))
+    (with-shuffling
+      (true sig)
+      (true (signature-p sig))
+      (false (defsym idI (:=> x I I) (:-> x I I) sig)))))

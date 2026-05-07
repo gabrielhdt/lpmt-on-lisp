@@ -1,0 +1,13 @@
+image: daewok/lisp-devel
+
+#setup:
+#  stage: build
+#  script:
+#    - curl -O https://beta.quicklisp.org/quicklisp.lisp
+#    - sbcl --load quicklisp.lisp --eval '(quicklisp-quickstart:install)' --quit
+#    - sbcl --load "~/quicklisp/setup.lisp" --eval '(ql:quickload :parachute)' --quit
+
+test:
+  stage: test
+  script:
+    - sbcl --eval '(ql:quickload :parachute)' --load lpmt-on-lisp.asd --eval '(asdf:test-system :lpmt-on-lisp)' --quit

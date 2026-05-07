@@ -1,22 +1,27 @@
-(defpackage :terms-test
-  (:use :cl :5am :utilities :kernel :commands))
+(defpackage :terms/tests
+  (:use :cl :parachute :utilities :kernel :commands))
 
-(in-package :terms-test)
+(in-package :terms/tests)
 
-(test scope
-  (is (equalp (scope '(:=> x :* x))
-              (make-abst 'star 0)))
-  (is (equalp (scope '((:=> x :star x) (:=> x :star x)))
-              (make-appl (make-abst 'star 0) (make-abst 'star 0)))))
+(define-test scope
+  (true (star-p (scope :*)))
+  (is equalp (scope '(:=> x :* x)) (make-abst 'star 0))
+  (is equalp
+      (scope '((:=> x :star x) (:=> x :star x)))
+      (make-appl (make-abst 'star 0) (make-abst 'star 0))))
 
-(test whnf
-  (is (equalp (whnf nil (scope '((:=> x :star x)
-                                 (:=> x :star (:=> y :star (y x))))))
-              (scope '(:=> x :star (:=> y :star (y x)))))))
+(define-test whnf
+  :depends-on (scope)
+  (is equalp
+      (whnf nil (scope '((:=> x :star x)
+                         (:=> x :star (:=> y :star (y x))))))
+      (scope '(:=> x :star (:=> y :star (y x))))))
 
-(test infer
+(define-test infer
+  :depends-on (scope whnf)
   (let* ((sig nil)
          (sig (add-sig sig 'I 'star))
          (idI (scope '(:=> x I x)))
          (id-ty (scope '(:-> x I I))))
-    (is (typecheck sig nil idI id-ty))))
+    (with-shuffling
+     (true (typecheck sig nil idI id-ty)))))
