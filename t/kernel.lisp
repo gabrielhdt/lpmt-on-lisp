@@ -46,13 +46,13 @@
   (multiple-value-bind (subst win) (match1 #%(?x y) #%(x y))
     (true win)
     (is eqs (cdr (assoc '?x subst :key #'id)) #%x))
-  (multiple-value-bind (subst win) (match1 #%(=> x :* (?y x)) #%(=> x :* (f x)))
+  (multiple-value-bind (subst win) (match1 #%(=> (x :*) (?y x)) #%(=> (x :*) (f x)))
     (true win)
     (is eqs (cdr (assoc '?y subst :key #'id)) #%f))
   (multiple-value-bind (subst win)
       ;; Matching a bound variable at depth 1
-      (match1 #%(=> x :* (=> y :* (f ?x)))
-        #%(=> x :* (=> y :* (f x))))
+      (match1 #%(=> (x :*) (y :*) (f ?x))
+        #%(=> (x :*) (y :*) (f x)))
     (true win)
     (is eqs (cdr (assoc '?x subst :key #'id)) (make-vari 1))))
 
@@ -74,13 +74,13 @@
       (parachute:with-shuffling
           (is eqs
               #%foo
-              (whnf sig #%((=> x :* x) foo)))
+              (whnf sig #%((=> (x :*) x) foo)))
         (is eqs
-            #%(=> x :star (=> y :star (y x)))
-            (whnf sig #%((=> x :star x) (=> x :star (=> y :star (y x))))))
+            #%(=> (x :star) (=> (y :star) (y x)))
+            (whnf sig #%((=> (x :star) x) (=> (x :star) (y :star) (y x)))))
         (is eqs
-            #%(=> x :star (=> y :star (y x)))
-            (snf sig #%((=> x :star x) (=> x :star (=> y :star (y x))))))))
+            #%(=> (x :star) (y :star) (y x))
+            (snf sig #%((=> (x :star) x) (=> (x :star) (y :star) (y x)))))))
   (let ((sig (sig:make-signature 'foo)))
     (setf sig (sig:add-name sig 'zero #%:*))
     (setf sig (sig:add-name sig 'succ #%(-> (x :*) :*)))
@@ -106,7 +106,7 @@
   :depends-on (evaluation)
   (let* ((sig (sig:make-signature 'foo))
          (sig (sig:add-name sig 'I #%:*))
-         (idI #%(=> x I x))
+         (idI #%(=> (x I) x))
          (id-ty #%(-> (x I) I)))
     (parachute:with-shuffling
      (finish (typecheck sig nil idI id-ty)))))

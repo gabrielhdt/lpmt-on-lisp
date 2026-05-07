@@ -43,11 +43,18 @@ and the semantics are
        (declare (ignore l))
        (if (singlep range)
            `(make-prod ,(scope dom vars) ,(scope (car range) (cons var vars)))
-           `(make-prod ,(scope dom vars) ,(scope (cons '-> range) (cons var vars))))))
-    ((and (listp exp) (symbolp (car exp)) (equalp (symbol-name (car exp)) "=>"))
-     (destructuring-bind (l id domain body) exp
+           `(make-prod
+             ,(scope dom vars)
+             ,(scope (cons '-> range) (cons var vars))))))
+    ((and (listp exp) (>= (length exp) 3) (symbolp (car exp))
+          (equalp (symbol-name (car exp)) "=>"))
+     (destructuring-bind (l (var dom) &rest body) exp
        (declare (ignore l))
-       `(make-abst ,(scope domain vars) ,(scope body (cons id vars)))))
+       (if (singlep body)
+           `(make-abst ,(scope dom vars) ,(scope (car body) (cons var vars)))
+           `(make-abst
+             ,(scope dom vars)
+             ,(scope (cons '=> body) (cons var vars))))))
     ((and (consp exp) (not (singlep exp)))
      `(make-appl ,(scope (car exp) vars)
                  ,@(mapcar (lambda (e) (scope e vars)) (cdr exp))))
