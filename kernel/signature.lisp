@@ -35,6 +35,10 @@
   (decls '() :type list)
   (table '() :type list))
 
+(defmethod print-object ((decl rule-decl) stream)
+  (with-slots (op lhs rhs) decl
+    (format stream "(~a ~a --> ~a)" op lhs rhs)))
+
 (define-condition signature-error (error)
   ((signature :initarg signature :accessor signature-error-signature))
   (:documentation "The top class for errors raised when dealing with
