@@ -21,7 +21,9 @@
    (format stream "(~a ~{~a~^ ~})" op args)))
 
 (defmethod print-object ((te vari) stream)
-  (princ (nth (index te) *ctx*) stream))
+  (if-let ((bv (nth (index te) *ctx*)))
+    (princ bv stream)
+    (princ (index te) stream)))
 
 (defmethod print-object ((te pvar) stream)
   (princ #\? stream)

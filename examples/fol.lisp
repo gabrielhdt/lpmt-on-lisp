@@ -84,10 +84,15 @@
     (-> ((a prop))
         (prf (imp (imp a bot) (neg a)))))
 
+;; TODO prove it
+(defaxiom! excluded-middle (-> ((a prop)) (prf (or a (neg a)))))
+
 (defsym! imp-or-lr
     (=> ((a prop) (b prop))
         (imp-i (or (neg a) b) (imp a b)
                (=> ((h (prf (or (neg a) b))))
-                   h)))
+                   (or-e a (neg a) (imp a b)
+                         (excluded-middle a)
+                         (=> ((ha (prf a))) h) h))))
     (-> ((a prop) (b prop))
         (imp (or (neg a) b) (imp a b))))
