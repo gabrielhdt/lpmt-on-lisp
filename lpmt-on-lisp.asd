@@ -3,7 +3,7 @@
 Lisp"
   :version "0.2"
   :author "Gabriel Hondet"
-  :depends-on ("alexandria" "cl-ppcre")
+  :depends-on ("alexandria" "split-sequence" "cl-ppcre" "cl-lex" "yacc")
   :license "BSD"
   :in-order-to ((test-op (test-op "lpmt-on-lisp/test")))
   :serial t
@@ -22,21 +22,8 @@ Lisp"
     :depends-on ("packages" "kernel")
     :components ((:file "scope")
                  (:file "commands" :depends-on ("scope"))
-                 (:file "printing")))))
-
-(defsystem "lpmt-on-lisp/dk-compat"
-  :description "A compatibility layer between Dedukti files and LPMT-on-Lisp."
-  :version "0.2"
-  :author "Gabriel Hondet"
-  :license "BSD"
-  :depends-on ("cl-lex" "yacc" "lpmt-on-lisp" "unix-opts" "split-sequence")
-  :components
-  ((:module "dk-compat"
-    :serial t
-    :components
-    ((:file "packages")
-     (:file "dk-parser")
-     (:file "cli")))))
+                 (:file "printing")))
+   (:file "dk-parser" :depends-on ("packages" "kernel" "lui"))))
 
 (defsystem "lpmt-on-lisp/test"
   :depends-on ("lpmt-on-lisp" "parachute")

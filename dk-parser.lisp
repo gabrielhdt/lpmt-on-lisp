@@ -1,4 +1,4 @@
-(in-package :dk-parser)
+(in-package :lpmt-on-lisp.dk)
 
 (defun subst-vars (vars pat)
   "For each variable X in VARS, replace X by ?X into PAT."
