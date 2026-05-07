@@ -49,15 +49,18 @@ and the semantics are
                           ,(scope dom vars)
                           ,(scope* rest (cons var vars)))))))
          (scope* bindings vars))))
-    ((and (listp exp) (>= (length exp) 3) (symbolp (car exp))
+    ((and (listp exp) (triplep exp) (symbolp (car exp))
           (equalp (symbol-name (car exp)) "=>"))
-     (destructuring-bind (l (var dom) &rest body) exp
+     (destructuring-bind (l bindings body) exp
        (declare (ignore l))
-       (if (singlep body)
-           `(make-abst ,(scope dom vars) ,(scope (car body) (cons var vars)))
-           `(make-abst
-             ,(scope dom vars)
-             ,(scope (cons '=> body) (cons var vars))))))
+       (labels ((scope* (bds vars)
+                  (if (null bds)
+                      (scope body vars)
+                      (destructuring-bind ((var dom) &rest rest) bds
+                        `(make-abst
+                          ,(scope dom vars)
+                          ,(scope* rest (cons var vars)))))))
+         (scope* bindings vars))))
     ((and (consp exp) (not (singlep exp)))
      `(make-appl ,(scope (car exp) vars)
                  ,@(mapcar (lambda (e) (scope e vars)) (cdr exp))))
