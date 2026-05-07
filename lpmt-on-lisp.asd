@@ -3,7 +3,7 @@
 Lisp"
   :version "0.1"
   :author "Gabriel Hondet"
-  :depends-on ("cl-ppcre" "alexandria" "anaphora")
+  :depends-on ("cl-ppcre")
   :license "BSD"
   :in-order-to ((test-op (test-op "lpmt-on-lisp/tests")))
   :serial t
@@ -14,7 +14,6 @@ Lisp"
     :depends-on ("packages" "utilities")
     :components ((:file "terms")
                  (:file "signature" :depends-on ("terms"))
-                 (:file "matching" :depends-on ("terms"))
                  (:file "evaluation" :depends-on ("terms" "signature"))
                  (:file "typing"
                   :depends-on ("terms" "signature" "evaluation"))))
@@ -38,7 +37,7 @@ Lisp"
      (:file "dk-parser")
      (:file "cli")))))
 
-(defsystem "lpmt-on-lisp/tests"
+(defsystem "lpmt-on-lisp/test"
   :depends-on ("lpmt-on-lisp" "parachute")
   :pathname "t/"
   :serial t
@@ -51,5 +50,5 @@ Lisp"
             (o c)
             (symbol-call :parachute :test
                          '(:kernel/tests
-                           :commands/tests
-                           :miscellaneous/tests))))
+                           :commands/test
+                           :miscellaneous/test))))

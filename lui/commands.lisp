@@ -61,9 +61,9 @@ if not given). If the type PTY is not given, it is inferred."
 (defmacro defrule (plhs prhs &optional (sig '*signature*))
   "Declare a new rewite rule with left-hand side PLHS and right-hand side PRHS
 in signature SIG (or `*signature*' if not given)."
-  (let ((lhs (scope plhs :lhs))
-        (rhs (scope prhs :rhs))
-        (vars (sort (vars-in plhs) #'var<=)))
+  (let* ((lhs (scope plhs))
+         (rhs (scope prhs))
+         (vars (sort (pvarsyms-in plhs) #'pvarsym<=)))
     `(add-rule ,sig ,lhs (lambda ,vars ,rhs) ',vars)))
 
 (defmacro defrule! (plhs prhs &optional (sig '*signature*))

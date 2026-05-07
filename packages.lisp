@@ -2,10 +2,7 @@
 
 (defpackage :utilities
   (:documentation "General purpose utilities.")
-  (:use #:cl)
-  (:export
-   #:symb #:mkstr #:singlep #:it #:aif #:awhen #:acond #:aif2 #:acond2
-   #:defdelim))
+  (:use #:cl))
 
 (defpackage :terms
   (:documentation "Define terms of LPMT and some basic functions.")
@@ -13,16 +10,20 @@
   (:nicknames #:tm)
   (:export
    ;; Types
-   #:term #:sort$ #:vari #:name #:prod #:abst #:appl
+   #:pattern #:pvar
+   #:term #:atom$ #:sort$ #:vari #:name #:prod #:abst #:appl
 
    ;; Recognisers
-   #:termp #:boxp #:starp #:sortp #:prodp #:abstp #:applp #:varip #:namep
+   #:pvarp #:termp
+   #:boxp #:starp #:sortp
+   #:prodp #:abstp #:applp
+   #:atom$p #:varip #:namep
 
    ;; Sorts
    #:+star+ #:+box+
 
    ;; Constructors
-   #:make-name #:make-vari #:make-prod #:make-abst #:make-appl
+   #:make-name #:make-vari #:make-prod #:make-abst #:make-appl #:make-pvar
 
    ;; Accessors
    #:index #:id #:module
@@ -31,29 +32,18 @@
    #:destructuring-appl
 
    ;; Functions
-   #:shift #:substit))
+   #:eqs #:shift #:substit
+   #:pvars-in))
 
 (defpackage :signature
   (:documentation "Define and interact with signatures of symbols. Signatures
 contain types and rewrite rules.")
   (:use #:cl #:utilities #:terms)
-  (:nicknames #:sig)
-  (:export
-   ;; Signature datatype
-   #:signature #:signature-p #:make-signature #:find-sig #:add-sig
-   #:import-sig
-
-   ;; Rewrite rule datatype
-   #:rule #:rule-p #:rule-rhs #:rule-lhs #:rule-vars #:add-rule))
-
-(defpackage :matching
-  (:use #:cl #:utilities #:terms)
-  (:export #:match #:match* #:binding #:vars-in #:var<= #:varsym-p))
+  (:nicknames #:sig))
 
 (defpackage :evaluation
   (:documentation "Reduction using beta and user supplied rewrite rules.")
-  (:use #:cl #:utilities #:terms #:signature #:matching)
-  (:export #:whnf #:snf))
+  (:use #:cl #:utilities #:terms #:signature))
 
 (defpackage :typing
   (:documentation "Typing algorithms.")
@@ -74,7 +64,7 @@ contain types and rewrite rules.")
 terms of the kernel. The functions defined here transform lisp expressions (or
 `pre-terms') into other lisp expressions that when evaluated, create a kernel
 term.")
-  (:use #:cl #:utilities #:terms #:matching)
+  (:use #:cl #:utilities #:terms)
   (:export #:scope))
 
 (defpackage :commands
@@ -82,7 +72,7 @@ term.")
 a DSL to create signatures in the LPMT. Each declaration command has an
 imperative counterpart (suffixed by a bang `!') that replaces the given
 signature.")
-  (:use #:cl #:utilities #:terms #:signature #:matching #:typing #:scope)
+  (:use #:cl #:utilities #:terms #:signature #:typing #:scope)
   (:nicknames #:cmd)
   (:export
    #:*signature*
