@@ -6,8 +6,8 @@ This project adheres to [Semantic versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
-- Command line interface "lolcheck"
 - Basic Dedukti parsing
+- Command line interface "dk2lisp" to convert Dedukti to Lisp
 
 ## [0.1] -- 2021-08-02
 

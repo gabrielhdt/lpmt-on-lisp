@@ -1,4 +1,4 @@
 SBCL = sbcl
-.PHONY: lolcheck
-lolcheck:
+.PHONY: dk2lisp
+dk2lisp:
 	${SBCL} --non-interactive --load build.lisp
