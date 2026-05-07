@@ -8,14 +8,14 @@ is `:rhs' into an expression that evaluates to a kernel (either a term, a LHS or
 a RHS). Argument V contains the variables of the traversed binders."
   (acond
    ((eql pt :box) (error "[box] cannot be used in the syntax."))
-   ((or (eql pt :star) (eql pt :*)) :star)
-   ((and (symbolp pt) (position pt v)) it) ;bound variable
+   ((or (eql pt :star) (eql pt :*)) +star+)
+   ((and (symbolp pt) (position pt v)) (make-vari it pt))   ;bound variable
    ((and (symbolp pt) (varsym-p pt))       ;pattern variables
     (case m
       (:rhs pt)
       (:lhs `',pt)
       (t (error "Pattern variables not allowed in ~a." m))))
-   ((symbolp pt) `',pt)                       ;symbol of signature
+   ((symbolp pt) (make-name :id `',pt))     ;symbol of signature
    ((and (listp pt) (symbolp (car pt)) (equalp (symbol-name (car pt)) "->"))
     (destructuring-bind (l id domain range) pt
       (declare (ignore l))

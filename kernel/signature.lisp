@@ -23,7 +23,7 @@
 signatures. The slot SIGNATURE contains the signature with which the error
 occurred."))
 (define-condition already-declared (signature-error)
-  ((symbol :initarg :symbol :accessor already-declared-symbol :type symbol))
+  ((name :initarg :name :accessor already-declared-symbol :type symbol))
   (:documentation "Raised when symbol SYMBOL is added more than once to the
 signature"))
 (define-condition circular-dependency (signature-error)
@@ -52,45 +52,24 @@ imports A."))
                 (acons dep-name dep-decls (signature-table sig)))))))
   sig)
 
-(declaim (ftype (function (signature symbol) symbol) symbol-module))
-(defun symbol-module (sig symb)
-  "Should be patched by a better representation of symbols"
-  (let ((split (ppcre:split "\\." (string symb))))
-    (if (singlep split)
-        (signature-name sig)
-        (symb (car split)))))
-
-(declaim (ftype (function (symbol) symbol) symbol-id))
-(defun symbol-id (symb)
-  "Should be patched by a better representation of symbols"
-  (let ((split (ppcre:split "\\." (string symb))))
-    (symb (if (singlep split)
-              (car split)
-              (cadr split)))))
-
-;; (declaim
-;;  (ftype (function (signature symbol) (values term (or null term) list))
-;;         find-sig))
-(defun find-sig (sig sym)
-  "Return the module name, the type, the definition and the rules of symbol SYM
-in signature SIG, or NIL if SYM is not in SIG."
-  (let ((mod (symbol-module sig sym))
-        (id (symbol-id sym)))
-    (assert mod)
-    (assert id)
-    (with-slots (table name) sig
-      (aif (assoc mod table)
-           (aif (assoc (symb id) (cdr it))
-                (with-slots (definition type rules) (cdr it)
-                  (values type definition rules)))))))
+(declaim (ftype (function (signature name) *) find-sig))
+(defun find-sig (sig name)
+  "Return the the type, the definition and the rules of symbol NAME
+in signature SIG, or NIL if NAME is not in SIG."
+  (with-accessors ((id id) (mod module)) name
+      (with-slots (table name) sig
+        (aif (assoc mod table)
+             (aif (assoc (symb id) (cdr it))
+                  (with-slots (definition type rules) (cdr it)
+                    (values type definition rules)))))))
 
 (declaim
- (ftype (function (signature symbol term &optional term) signature) add-sig))
+ (ftype (function (signature name term &optional term) signature) add-sig))
 (defun add-sig (sig sym type &optional definition)
   "Add symbol SYM of type TYPE to signature SIG and return it. The symbol may
 have a definition DEFINITION. If SYM is already in SIG, an error is raised."
   (when (find-sig sig sym)
-    (error 'already-declared :signature sig :symbol sym))
+    (error 'already-declared :signature sig :name (id sym)))
   (with-slots (name table) sig
     (let* ((decl (make-decl :type type :definition definition))
            (prev-decls (cdr (assoc name table)))
@@ -109,7 +88,7 @@ VARS contain the pattern variables."
   (destructuring-appl (sym args) lhs
     ;; Retriver module of SYM here
     ;; sanity check for rule
-    (aif (assoc (symbol-module sig sym) (signature-table sig))
+    (aif (assoc (module sym) (signature-table sig))
          (multiple-value-bind (ty defn rs) (find-sig sig sym)
            (let* ((rs (cons (make-rule :lhs args :rhs rhs :vars vars) rs))
                   (decl (make-decl :type ty :definition defn :rules rs))
@@ -120,8 +99,7 @@ VARS contain the pattern variables."
                   (table (subst-if (cons (car it) mapping)
                                    (lambda (tree)
                                      (and (consp tree)
-                                          (eql (car tree)
-                                               (symbol-module sig sym))))
+                                          (eql (car tree) (module sym))))
                                    (signature-table sig))))
              (make-signature* :name (signature-name sig)
                               :table table)))
