@@ -29,6 +29,11 @@
    (t (add-args (scope (car pt) vars)
                 (mapcar #'(lambda (e) (scope e vars)) (cdr pt))))))
 
+(defdelim #\[ #\] (&rest args)
+  `(scope ',args))
+
+;; Terms can be scoped using the read macro #[t]
+
 (defparameter *signature* nil
   "A default global signature holding decarations.")
 

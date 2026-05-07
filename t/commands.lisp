@@ -3,6 +3,15 @@
 
 (in-package :commands/tests)
 
+(define-test scope
+  (with-shuffling
+    (true (star-p #[:*]))
+    (is equalp (scope '(:=> x :* x)) (make-abst 'star 0))
+    (is equalp (scope '(:=> x :* x)) #[ :=> x :* x])
+    (is equalp
+        (scope '((:=> x :star x) (:=> x :star x)))
+        (make-appl (make-abst 'star 0) (make-abst 'star 0)))))
+
 (define-test defaxiom
   (let* ((sig (make-signature))
          (sig (defaxiom I :star sig))
@@ -20,7 +29,7 @@
       (with-shuffling
         (true sig)
         (true (signature-p sig))
-        (is equalp (whnf sig (scope '(idI x))) 'x))))
+        (is equalp (whnf sig #[idI x]) 'x))))
 
 (define-test pairs
   (let* ((sig (make-signature))
@@ -30,5 +39,5 @@
          (sig (defaxiom our-car (:-> _ Pair I) sig))
          (sig (defrule (our-car (our-cons ?x :_)) ?x sig)))
     (with-shuffling
-     (is equalp (whnf sig (scope '(our-car (our-cons x x)))) 'x)
-     (isnt equalp (whnf sig (scope '(our-car (our-cons x y)))) 'y))))
+     (is equalp (whnf sig  #[our-car (our-cons x x)]) 'x)
+     (isnt equalp (whnf sig #[our-car (our-cons x y)]) 'y))))

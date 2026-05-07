@@ -1,6 +1,6 @@
 (defpackage :utilities
   (:use :cl)
-  (:export :it :aif :awhen :acond :aif2 :acond2 :aconsf))
+  (:export :it :aif :awhen :acond :aif2 :acond2 :defdelim))
 
 (in-package :utilities)
 
@@ -39,3 +39,16 @@
            (if (or ,val ,win)
                (let ((it ,val)) (declare (ignorable it)) ,@(cdr cl1))
                (acond2 ,@(cdr clauses)))))))
+
+(defmacro defdelim (left right parms &body body)
+  `(ddfn ,left ,right (lambda ,parms ,@body)))
+
+(let ((rpar (get-macro-character #\))))
+  (defun ddfn (left right fn)
+    (set-macro-character right rpar)
+    (set-dispatch-macro-character
+     #\# left
+     (lambda (stream ch1 ch2)
+       (declare (ignore ch1 ch2))
+       (apply fn
+              (read-delimited-list right stream t))))))
