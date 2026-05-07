@@ -1,7 +1,4 @@
-(in-package :kernel)
-
-(export '(signature signature-p make-signature find-sig add-sig
-          rule rule-p add-rule))
+(in-package :signature)
 
 (declaim (optimize (speed 0) (space 0) (debug 3)))
 
@@ -47,7 +44,7 @@ have a definition DEFINITION."
 (defun add-rule (sig lhs rhs vars)
   "Add the rule LHS -> RHS to the signature SIG and return it. VARS contain the
 pattern variables."
-  (multiple-value-bind (sym args) (get-args lhs)
+  (destructuring-appl (sym args) lhs
     ;; sanity check for rule
     (multiple-value-bind (ty defn rs) (find-sig sig sym)
       (let* ((rs (cons (make-rule :lhs args :rhs rhs :vars vars) rs))

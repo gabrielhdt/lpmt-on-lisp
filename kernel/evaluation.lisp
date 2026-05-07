@@ -1,5 +1,4 @@
-(in-package :kernel)
-(export '(whnf snf))
+(in-package :evaluation)
 
 (declaim (optimize (speed 0) (space 0) (debug 3)))
 
@@ -8,17 +7,21 @@
 the reduction along with the arguments that have not been matched, if any."
   (if (null rules)
       (values nil nil)
-      (with-slots (lhs rhs vars) (car rules)
-        (aif (match* lhs args)
-             (multiple-value-bind (b stk) it
-               (let ((vars (mapcar (lambda (v) (binding v b)) vars)))
-                 (values (apply rhs vars) stk)))
-             (match-reduce args (cdr rules))))))
+      (let ((lhs (rule-lhs (car rules)))
+            (rhs (rule-rhs (car rules)))
+            (vars (rule-vars (car rules))))
+       (aif (match* lhs args)
+            (multiple-value-bind (b stk) it
+              (let ((vars (mapcar (lambda (v) (binding v b)) vars)))
+                (values (apply rhs vars) stk)))
+            (match-reduce args (cdr rules))))))
 
 (declaim (ftype (function (signature term &optional list) term) whnf))
 (defun whnf (sig m &optional stk)
   (acond
-   ((appl-p m) (whnf sig (appl-head m) (cons (appl-tail m) stk)))
+   ((appl-p m)
+    (destructuring-appl (op args) m
+      (whnf sig op (append args stk))))
    ((and (abst-p m) (consp stk))
     (whnf sig
           (shift -1 (substit 0 (shift 1 (car stk)) (abst-body m)))
@@ -34,9 +37,9 @@ the reduction along with the arguments that have not been matched, if any."
          ;; of arguments to the matching phase)
          (let ((stk (mapcar (lambda (a) (whnf sig a)) stk)))
            (multiple-value-bind (red rstk) (match-reduce stk rules)
-             (if red (whnf sig red rstk) (add-args m stk)))))
-        (t (add-args m stk)))))
-   (t (add-args m stk))))
+             (if red (whnf sig red rstk) (make-appl m stk)))))
+        (t (make-appl m stk)))))
+   (t (make-appl m stk))))
 
 (declaim (ftype (function (signature term) term) snf))
 (defun snf (sig m)
@@ -49,6 +52,7 @@ the reduction along with the arguments that have not been matched, if any."
                               (snf sig (prod-range wm))))
       ((abst-p wm) (make-abst (snf sig (abst-domain wm))
                               (snf sig (abst-body wm))))
-      ((appl-p wm) (make-appl (snf sig (appl-head wm))
-                              (snf sig (appl-tail wm))))
+      ((appl-p wm)
+       (destructuring-appl (op args) wm
+         (make-appl (snf sig op) (mapcar (lambda (e) (snf sig e)) args))))
       ((symbolp wm) wm))))

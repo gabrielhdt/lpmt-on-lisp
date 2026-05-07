@@ -1,6 +1,3 @@
-(defpackage :matching/tests
-  (:use :cl :utilities :kernel :parachute))
-
 (in-package :matching/tests)
 
 (define-test match

@@ -9,6 +9,10 @@ This project adheres to [Semantic versioning](https://semver.org/spec/v2.0.0.htm
 - Basic Dedukti parsing
 - Command line interface "dk2lisp" to convert Dedukti to Lisp
 
+### Changed
+
+- Separated kernel into different packages
+
 ## [0.1] -- 2021-08-02
 
 ### Added
