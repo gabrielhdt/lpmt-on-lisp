@@ -16,30 +16,33 @@ the reduction along with the arguments that have not been matched, if any."
                 (values (apply rhs vars) stk))
               (match-reduce args (cdr rules)))))))
 
-(declaim (ftype (function (signature term &optional list) term) whnf))
-(defun whnf (sig m &optional stk)
-  (acond
-   ((appl-p m)
-    (destructuring-appl (op args) m
-      (whnf sig op (append args stk))))
-   ((and (abst-p m) (consp stk))
-    (whnf sig
-          (shift -1 (substit 0 (shift 1 (car stk)) (abst-body m)))
-          (cdr stk)))
-   ((symbolp m)
-    ;; Can't use the `it' with the multiple values
-    (multiple-value-bind (type defn rules) (find-sig sig m)
-      (declare (ignore type))
-      (cond
-        (defn (whnf sig defn stk))
-        (rules
-         ;; TODO: reduce only arguments that are matched (hence delay reduction
-         ;; of arguments to the matching phase)
-         (let ((stk (mapcar (lambda (a) (whnf sig a)) stk)))
-           (multiple-value-bind (red rstk) (match-reduce stk rules)
-             (if red (whnf sig red rstk) (make-appl m stk)))))
-        (t (make-appl m stk)))))
-   (t (make-appl m stk))))
+(defgeneric whnf (sig m &optional stk)
+  (:documentation "Weak head normal form of term M applied to stack STK in
+signature SIG."))
+
+(defmethod whnf (sig (m appl) &optional stk)
+  (destructuring-appl (op args) m
+    (whnf sig op (append args stk))))
+(defmethod whnf (sig (m abst) &optional stk)
+  (if (endp stk)
+      (call-next-method)
+      (whnf sig
+            (shift -1 (substit 0 (shift 1 (car stk)) (abst-body m)))
+            (cdr stk))))
+(defmethod whnf (sig (m symbol) &optional stk)
+  (multiple-value-bind (type defn rules) (find-sig sig m)
+    (declare (ignore type))
+    (cond
+      (defn (whnf sig defn stk))
+      (rules
+       ;; TODO: reduce only arguments that are matched (hence delay reduction of
+       ;; arguments to the matching phase)
+       (let ((stk (mapcar (lambda (a) (whnf sig a)) stk)))
+         (multiple-value-bind (red rstk) (match-reduce stk rules)
+           (if red (whnf sig red rstk) (make-appl m stk)))))
+      (t (call-next-method)))))
+(defmethod whnf (sig m &optional stk)
+  (make-appl m stk))
 
 (declaim (ftype (function (signature term) term) snf))
 (defun snf (sig m)
