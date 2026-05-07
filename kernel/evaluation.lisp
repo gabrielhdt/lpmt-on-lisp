@@ -40,11 +40,11 @@ bound several times in the returned substitution."
 (defun bindings (subst x)
   "Return a list of all the `cdr' of the cells of SUBST whose `car' is X."
   (labels ((recbind (subst &optional binds)
-             (aif (member-if (lambda (b)
-                               (eql x (car b)))
-                             subst)
-                  (recbind (cdr it) (cons (caar it) binds))
-                  (recbind (cdr subst) binds))))
+             (if-let ((it (member-if (lambda (b)
+                                       (eql x (car b)))
+                                     subst)))
+               (recbind (cdr it) (cons (caar it) binds))
+               (recbind (cdr subst) binds))))
     (recbind subst)))
 
 (defun non-linearity-solve (sig subst)
