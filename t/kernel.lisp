@@ -102,12 +102,11 @@
     (is eqs #%(succ zero) (snf sig #%(even? (succ (succ (succ (succ zero)))))))
     (is eqs #%(succ zero) (snf sig #%(odd? (succ (succ (succ zero))))))))
 
-;; (parachute:define-test infer
-;;   :depends-on (evaluation)
-;;   (let* ((sig (make-signature 'foo))
-;;          (sig (add-sig sig 'I +star+))
-;;          (idI #[=> x I x])
-;;          (id-ty #[-> x I I]))
-;;     (parachute:with-shuffling
-;;      (finish (typecheck sig nil idI id-ty)))))
-
+(parachute:define-test infer
+  :depends-on (evaluation)
+  (let* ((sig (sig:make-signature 'foo))
+         (sig (sig:add-name sig 'I #%:*))
+         (idI #%(=> x I x))
+         (id-ty #%(-> x I I)))
+    (parachute:with-shuffling
+     (finish (typecheck sig nil idI id-ty)))))
