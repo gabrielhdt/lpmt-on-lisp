@@ -8,9 +8,11 @@ test:
   before_script:
     - apk add curl sbcl
     - curl -O https://beta.quicklisp.org/quicklisp.lisp
+    - echo -e 'Installing quicklisp'
     - sbcl --load quicklisp.lisp --non-interactive --eval '(quicklisp-quickstart:install)'
-    - mkdir -p ~/common-lisp/lpmt-on-lisp
-    - cp -r *.lisp kernel/ lui/ dk-compat/ t/ lpmt-on-lisp.asd ~/common-lisp/lpmt-on-lisp
+    - echo -e 'Copying source files to ~/common-lisp'
+    - mkdir -p ~/common-lisp/
+    - ln -s "$CI_PROJECT_DIR" ~/common-lisp/
   script:
     - sbcl --non-interactive --load "${HOME}"/quicklisp/setup.lisp --eval '(setf *debugger-hook* (lambda (c h) (declare (ignore c h)) (uiop:quit 1)))' --eval '(ql:quickload "lpmt-on-lisp")'
     - sbcl --non-interactive --load "${HOME}"/quicklisp/setup.lisp --eval '(setf *debugger-hook* (lambda (c h) (declare (ignore c h)) (uiop:quit 1)))' --eval '(ql:quickload "lpmt-on-lisp/test")'
