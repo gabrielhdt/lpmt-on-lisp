@@ -2,6 +2,11 @@
 
 (proclaim '(inline singlep))
 
+(export '(mkstr symb singlep surplus
+          aif awhen aand acond aif2 acond2
+          curry
+          defdelim ddfn))
+
 (defun mkstr (&rest args)
   (with-output-to-string (s)
     (dolist (a args) (princ a s))))
@@ -12,6 +17,18 @@
 (defun singlep (thing)
   (and (consp thing) (not (cdr thing))))
 
+(defun surplus (l1 l2)
+  "Return the sublist X of L2 such that L2 is (append Y X) and (= (length L1)
+(length Y)."
+  (cond
+    ((null l1) (values l2 t))
+    ((null l2) (values nil nil))
+    (t (surplus (cdr l1) (cdr l2)))))
+
+(defun curry (fn &rest args)
+  ;; TODO use alexandria version for optimised curry
+  (lambda (&rest nargs) (apply fn (append args nargs))))
+
 (defmacro aif (test-form then-form &optional else-form)
   (let ((it (intern (symbol-name 'it))))
     `(let ((,it ,test-form))
@@ -21,6 +38,12 @@
   (let ((it (intern (symbol-name 'it))))
     `(let ((,it ,test-form))
        (when ,it ,@body))))
+
+(defmacro aand (&rest props)
+  (cond
+    ((null props) t)
+    ((null (cdr props)) (car props))
+    (t `(aif ,(car props) (aand ,@(cdr props))))))
 
 (defmacro acond (&rest clauses)
   (if (null clauses)

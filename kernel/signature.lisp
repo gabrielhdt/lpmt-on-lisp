@@ -1,20 +1,38 @@
 (in-package :signature)
 
+;;; Define signatures and its components: declarations and rewrite rules
+
 (declaim (optimize (speed 0) (space 0) (debug 3)))
 
-;; A rewriting rule
-(defstruct rule
-  (lhs '() :type list)                  ;a list of terms
-  (rhs (lambda () nil) :type function)  ;a function mapping the variables to a term
-  (vars '() :type list))                ;the variables bound in the lhs
+(export
+ '(signature signature-p make-signature signature-name
+   import-sig
+   find-name fetch-rules
+   add-name add-rule
+   rhs lhs
+   apply-substit-rhs rw-substit rw-substit-p))
 
-(defstruct decl
-  (type 'box :type term)
-  (definition nil :type (or null term))
-  (rules '() :type list))
+(defclass decl () ()
+  (:documentation "Declarations"))
+
+(defclass rule-decl (decl)
+  ((op :type name :initarg :op :accessor op)
+   (lhs :type list :initarg :lhs :accessor lhs)
+   (rhs :type (function (&rest *) term) :initarg :rhs :accessor rhs))
+  (:documentation "Rewrite rule declarations."))
+
+(defclass name-decl (decl)
+  ((id :type symbol :accessor id :initarg :id)
+   (dtype :type term :accessor dtype :initarg :dtype))
+  (:documentation "Name declaration, that is, associate a type to a name."))
+
+(defclass name-defn (name-decl)
+  ((definition :type term :accessor defn :initarg :defn))
+  (:documentation "Define a name as another term."))
 
 (defstruct (signature (:constructor make-signature*))
   (name 'undefined :type symbol)
+  (decls '() :type list)
   (table '() :type list))
 
 (define-condition signature-error (error)
@@ -35,72 +53,120 @@ imports A."))
 (defun make-signature (name)
   "Make an empty signature with name NAME."
   (assert (symbolp name))
-  (let ((sig (make-signature* :name name)))
-    (setf (signature-table sig) (list (cons name '())))
-    sig))
+  (make-signature* :name name))
+
+(defun importedp (sig other)
+  "Evaluates to `t' if OTHER is already imported in SIG."
+  (find-if (lambda (dep) (eql (car dep) (signature-name other)))
+           (signature-table sig)))
+
+(defun importdeps (sig other)
+  "Import all dependencies of OTHER into SIG"
+  (make-signature*
+   :name (signature-name sig)
+   :decls (signature-decls sig)
+   ;; TODO check for circular depedencise
+   :table (union (signature-table sig) (signature-table other))))
 
 (declaim (ftype (function (signature signature) signature) import-sig))
 (defun import-sig (sig imported)
-  "Import signature IMPORTED into signature SIG. Destructively modifies SIG."
-  (with-slots (name table) imported
-    (unless (assoc name (signature-table sig))
-      (loop for (dep-name . dep-decls) in table do
-        (when (eq dep-name (signature-name sig))
-          (error 'circular-dependency :signature sig :imported imported))
-        (unless (assoc dep-name (signature-table sig))
-          (setf (signature-table sig)
-                (acons dep-name dep-decls (signature-table sig)))))))
-  sig)
+  "Import signature IMPORTED into signature SIG. All dependencies of IMPORTED
+are imported into SIG."
+  (if (importedp sig imported)
+      sig
+      (let ((iname (signature-name imported))
+            (idecls (signature-decls imported))
+            (nsig (importdeps sig imported)))
+        (setf (signature-table nsig)
+              (acons iname idecls (signature-table nsig)))
+        nsig)))
 
-(declaim (ftype (function (signature name) *) find-sig))
-(defun find-sig (sig name)
-  "Return the the type, the definition and the rules of symbol NAME
-in signature SIG, or NIL if NAME is not in SIG."
+(declaim (ftype (function (signature name) *) find-name))
+(defun find-name (sig name)
+  "Return the type and the definition of name NAME in signature SIG, or NIL if
+NAME is not in SIG."
   (with-accessors ((id id) (mod module)) name
-      (with-slots (table name) sig
-        (aif (assoc mod table)
-             (aif (assoc (symb id) (cdr it))
-                  (with-slots (definition type rules) (cdr it)
-                    (values type definition rules)))))))
+      (with-slots (table decls name) sig
+        (acond
+          ((and (eql mod name) (assoc id decls))
+           (let ((def (if (typep (cdr it) 'name-defn)
+                          (defn (cdr it)))))
+             (values (dtype (cdr it)) def)))
+          ((aand (assoc mod table) (find id (cdr it) :key #'id))
+           (with-slots (type definition) it
+             (values type definition)))))))
 
 (declaim
- (ftype (function (signature name term &optional term) signature) add-sig))
-(defun add-sig (sig sym type &optional definition)
+ (ftype (function (signature symbol term &optional term) signature) add-name))
+(defun add-name (sig sym type &optional definition)
   "Add symbol SYM of type TYPE to signature SIG and return it. The symbol may
 have a definition DEFINITION. If SYM is already in SIG, an error is raised."
-  (when (find-sig sig sym)
-    (error 'already-declared :signature sig :name (id sym)))
-  (with-slots (name table) sig
-    (let* ((decl (make-decl :type type :definition definition))
-           (prev-decls (cdr (assoc name table)))
-           (mapping (cons name (acons sym decl prev-decls))))
-      (make-signature*
-       :name name
-       :table (subst-if mapping
-                        (lambda (tree)
-                          (and (consp tree) (eql (car tree) name)))
-                        table)))))
+  (when (find-name sig (make-name sym (signature-name sig)))
+    (error 'already-declared :signature sig :name sym))
+  (with-slots (name decls table) sig
+    (let ((decl (if definition
+                    (make-instance 'name-defn
+                                   :id sym :dtype type :definition definition)
+                    (make-instance 'name-decl :id sym :dtype type))))
+     (make-signature*
+      :name name
+      :decls (acons sym decl decls)
+      :table table))))
 
-(declaim (ftype (function (signature term function list) signature) add-rule))
-(defun add-rule (sig lhs rhs vars)
-  "Add the rule LHS -> RHS to the signature SIG and return the new signature.
-VARS contain the pattern variables."
-  (destructuring-appl (sym args) lhs
-    ;; Retriver module of SYM here
-    ;; sanity check for rule
-    (aif (assoc (module sym) (signature-table sig))
-         (multiple-value-bind (ty defn rs) (find-sig sig sym)
-           (let* ((rs (cons (make-rule :lhs args :rhs rhs :vars vars) rs))
-                  (decl (make-decl :type ty :definition defn :rules rs))
-                  (mapping (subst-if (cons sym decl)
-                                     (lambda (tree)
-                                       (and (consp tree) (eql (car tree) sym)))
-                                     (cdr it)))
-                  (table (subst-if (cons (car it) mapping)
-                                   (lambda (tree)
-                                     (and (consp tree)
-                                          (eql (car tree) (module sym))))
-                                   (signature-table sig))))
-             (make-signature* :name (signature-name sig)
-                              :table table)))
-         (error 'not-found :symbol sym :signature sig))))
+;;; Rewrite rules
+
+(defun pvarsym<= (x y)
+  (string<= (symbol-name x) (symbol-name y)))
+
+(declaim (ftype (function (signature term *) signature) add-rule))
+(defun add-rule (sig lhs rhs)
+  "Add the rewrite rule LHS -> RHS to the signature SIG and return the new
+signature. LHS is a `term' and RHS must be an expression that evaluates to a term."
+  (with-slots (table decls name) sig
+    (destructuring-appl (op args) lhs
+      (let* ((pvarsyms (mapcar #'id (tm:pvars-in lhs)))
+             ;; REVIEW compile FRHS?
+             (frhs `(lambda ,(sort pvarsyms #'pvarsym<=) ,rhs))
+             (rule (make-instance 'rule-decl :op op :lhs args :rhs frhs)))
+       (make-signature*
+        :name name
+        :decls (cons rule decls)
+        :table table)))))
+
+(declaim (ftype (function (signature &optional name) list) fetch-rules))
+(defun fetch-rules (sig &optional name)
+  "Fetch all rules defined for name NAME from SIG and its dependencies. If NAME
+is `nil', all rules are fetched."
+  (flet ((of-decls (decls)
+           (remove-if (lambda (d)
+                        (or (not (typep d 'rule-decl))
+                            (and name (eqs (slot-value d 'op) name))))
+                      decls)))
+    (with-slots (table decls) sig
+      (let* ((dep-decls (mapcar #'cdr table))
+             (dep-rules (mapcar #'of-decls dep-decls))
+             (rules (of-decls decls)))
+        (nconc (apply #'nconc dep-rules) rules)))))
+
+;;; RHS and substitutions for rewrite rules
+
+(defun rw-substit-p (thing)
+  "THING is a rewrite rule substitution if it's an alist with pattern variables
+`pvar' as `car' and terms as `cdr'."
+  (when (listp thing)
+    (every (lambda (e)
+             (when (consp e)
+               (and (pvarp (car e))
+                    (termp (cdr e)))))
+           thing)))
+(deftype rw-substit ()
+  `(satisfies rw-substit-p))
+
+(declaim (ftype (function (rw-substit *) (values term &optional)) apply-substit-rhs))
+(defun apply-substit-rhs (substitution rhs)
+  "Apply the SUBSTITITUTION to RHS."
+  (let ((sorted-subst
+          (sort substitution
+                (lambda (b1 b2)
+                  (pvarsym<= (id (car b1)) (id (car b2)))))))
+    (apply rhs (mapcar #'cdr sorted-subst))))

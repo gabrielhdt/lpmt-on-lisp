@@ -1,41 +1,59 @@
 (in-package :scope)
 
-(declaim (ftype (function (* &optional keyword list) *) scope))
-(defun scope (pt &optional m v)
-  "Transform a pre term PT that stand for a term if M is `nil', a rewrite rule
-left-hand side (LHS) if M is `:lhs' or a rewrite-rule right-hand side (RHS) if M
-is `:rhs' into an expression that evaluates to a kernel (either a term, a LHS or
-a RHS). Argument V contains the variables of the traversed binders."
-  (acond
-   ((eql pt :box) (error "[box] cannot be used in the syntax."))
-   ((or (eql pt :star) (eql pt :*)) +star+)
-   ((and (symbolp pt) (position pt v)) (make-vari it pt))   ;bound variable
-   ((and (symbolp pt) (varsym-p pt))       ;pattern variables
-    (case m
-      (:rhs pt)
-      (:lhs `',pt)
-      (t (error "Pattern variables not allowed in ~a." m))))
-   ((symbolp pt) (make-name :id `',pt))     ;symbol of signature
-   ((and (listp pt) (symbolp (car pt)) (equalp (symbol-name (car pt)) "->"))
-    (destructuring-bind (l id domain range) pt
-      (declare (ignore l))
-      `(make-prod ,(scope domain m v) ,(scope range m (cons id v)))))
-   ((and (listp pt) (symbolp (car pt)) (equalp (symbol-name (car pt)) "=>"))
-    (destructuring-bind (l id domain body) pt
-      (declare (ignore l))
-      `(make-abst ,(scope domain m v) ,(scope body m (cons id v)))))
-   ((consp pt) (scope* (car pt) (cdr pt) m v))
-   (t nil)))
+(defun pvarsymp (thing)
+  "True if THING is a symbol that stand for a pattern variable, that is, a
+symbol prefixed by a question mark ?."
+  (and (symbolp thing) (eql #\? (char (symbol-name thing) 0))))
 
-(declaim (ftype (function (* list &optional keyword list) *) scope*))
-(defun scope* (hd pts &optional m v)
-  "Transform the pre-term application of function HD to arguments PTS into a
-form that yield a term when evaluated. Arguments M and V are the same as for
-`scope'."
-  (labels ((self (pts acc)
-             (if (endp pts) acc
-                 (self (cdr pts) `(make-appl ,acc ,(scope (car pts) m v))))))
-    (self pts (scope hd m v))))
+(defun wildcardp (thing)
+  "Is true if THING is a wildcard _."
+  (when (symbolp thing)
+    (eql (symbol-name thing) "_")))
+
+(declaim (ftype (function (list) *) scope))
+(defun scope (exp)
+  "Transform a lisp expression EXP into another expression that
+evaluates to a term or pattern as defined in the kernel. Writing S for symbols
+E for lisp expressions and * for a list, the grammar of acceptable lisp
+expressions E is
+
+E ::= S | (-> S E) | (=> S E) | (E E*)
+
+and the semantics are
+- if E is S, it is a bound variable if S is in argument V, otherwise it is a
+  name
+- if E is (-> S E), it is a product binding variable S in E
+- if E is (=> S E), it is a lambda abstraction binding variable S in E,
+- if E is (E E*), it is the application of E to arguments E*."
+  (if (and (listp exp) (singlep exp))
+      (scope* (car exp) nil)
+      (scope* exp nil)))
+
+(defun scope* (exp vars)
+  "Same as `scope' but EXP is either a list of more than one element or an atom."
+  (acond
+    ((eql exp :box) (error "[box] cannot be used in the syntax."))
+    ((or (eql exp :star) (eql exp :*)) '+star+)
+    ((and (symbolp exp) (position exp vars))
+     `(make-vari ,it ',exp))
+    ((pvarsymp exp)
+     `(make-pvar ',exp))
+    ((wildcardp exp)
+     `(make-pvar))
+    ((symbolp exp)
+     `(make-name ',exp))
+    ((and (listp exp) (symbolp (car exp)) (equalp (symbol-name (car exp)) "->"))
+     (destructuring-bind (l id domain range) exp
+       (declare (ignore l))
+       `(make-prod ,(scope* domain vars) ,(scope* range (cons id vars)))))
+    ((and (listp exp) (symbolp (car exp)) (equalp (symbol-name (car exp)) "=>"))
+     (destructuring-bind (l id domain body) exp
+       (declare (ignore l))
+       `(make-abst ,(scope* domain vars) ,(scope* body (cons id vars)))))
+    ((consp exp)
+     `(make-appl ,(scope* (car exp) vars)
+                 ,@(mapcar (lambda (e) (scope* e vars)) (cdr exp))))
+    (t nil)))
 
 (defdelim #\[ #\] (&rest args)
   (scope args))

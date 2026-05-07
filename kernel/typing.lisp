@@ -2,12 +2,12 @@
 
 (declaim (optimize (speed 0) (space 0) (debug 3)))
 
-(defun context-p (thing)
+(defun contextp (thing)
   (when (listp thing)
-    (every #'term-p thing)))
+    (every #'termp thing)))
 
 (deftype context ()
-  (and 'list '(satisfies context-p)))
+  (and 'list '(satisfies contextp)))
 
 ;; Conditions and error management
 
@@ -59,26 +59,24 @@ condition of type `typing-error'."))
   (nth (index te) ctx))
 
 (defmethod infer (sig ctx (te name))
-  (multiple-value-bind (typ defn rules) (find-sig sig te)
-    (declare (ignore defn rules))
-    typ))
+  (sig:find-name sig te))
 
 (defmethod infer (sig ctx (te abst))
   (with-accessors ((dom domain) (b body)) te
     (make-prod dom (infer sig (cons dom ctx) b))))
 
 (defmethod infer (sig ctx (te prod))
-  (with-accessors ((domain domain) (range body))
+  (with-accessors ((domain domain) (range body)) te
       (and (typecheck sig ctx domain +star+)
            (infer-sort sig (cons domain ctx) range))))
 
 (defmethod infer (sig ctx (te appl))
   (let ((head (head te)) (tail (tail te)))
     (let ((hd-dom (infer sig ctx head)))
-      (if (prod-p hd-dom)
+      (if (prodp hd-dom)
           (progn
             (typecheck sig ctx tail (domain hd-dom))
-            (shift -1 (substit 0 (shift 1 tail) (body hd-dom))))
+            (shift -1 (substit (make-vari 0) (shift 1 tail) (body hd-dom))))
           (error 'prod-expected :context ctx :got hd-dom :from head)))))
 
 (declaim (ftype (function (signature term term) boolean) convertible-p))

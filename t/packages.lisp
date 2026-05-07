@@ -1,17 +1,21 @@
 (in-package :common-lisp-user)
 
-(defpackage :kernel/tests
+(defpackage :scope/test
+  (:use #:cl #:utilities #:terms #:scope)
+  (:import-from #:parachute #:is #:isnt #:true #:finish #:fail))
+
+(defpackage :kernel/test
   (:use
    #:cl #:utilities
-   #:terms #:signature #:matching #:evaluation #:typing #:scope #:commands)
-  (:import-from #:parachute #:is #:true #:finish))
+   #:terms #:signature #:evaluation #:typing #:scope #:commands)
+  (:import-from #:parachute #:is #:isnt #:true #:finish #:fail))
 
-(defpackage :commands/tests
+(defpackage :commands/test
   (:use #:cl #:utilities #:signature #:evaluation #:commands #:parachute)
-  (:import-from #:parachute #:is #:true #:finish))
+  (:import-from #:parachute #:is #:isnt #:true #:finish  #:fail))
 
-(defpackage :miscellaneous/tests
+(defpackage :miscellaneous/test
   (:use #:cl #:utilities
-        #:terms #:signature #:matching #:evaluation #:typing
+        #:terms #:signature #:evaluation #:typing
         #:scope #:commands)
-  (:import-from #:parachute #:is #:true #:finish))
+  (:import-from #:parachute #:is #:isnt #:true #:finish #:fail))

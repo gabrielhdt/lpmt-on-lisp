@@ -1,7 +1,20 @@
 (in-package :terms)
 
-(defclass term () ()
-  (:documentation "The superclass of all terms."))
+;;;
+;;; Classes
+;;;
+
+(defclass pattern () ()
+  (:documentation "The class of patterns."))
+
+(defclass pvar (pattern)
+  ((id :accessor id :initarg :id))
+  (:documentation "Pattern variable. ID may be `nil' if the term it filters can
+be forgotten."))
+
+(defclass term (pattern) ()
+  (:documentation "The class of all terms. They are patterns without pattern
+variables."))
 
 (defclass atom$ (term)
   ((id :type symbol :accessor id :initarg :id))
@@ -22,17 +35,17 @@
   (:documentation "Bound variables (represented as de Bruijn indexes"))
 
 (defclass name (atom$)
-  ((module :type symbol :initarg :module))
+  ((module :type symbol :accessor module :initarg :module))
   (:documentation "A name (a constant or definition typically)."))
 
 (defclass appl (term)
-  ((head :type term :initarg :head :accessor head)
-   (tail :type term :initarg :tail :accessor tail))
+  ((head :type pattern :initarg :head :accessor head)
+   (tail :type pattern :initarg :tail :accessor tail))
   (:documentation "Application of two terms."))
 
 (defclass binder (term)
-  ((domain :type term :initarg :domain :accessor domain)
-   (body :type term :initarg :body :accessor body)))
+  ((domain :type pattern :initarg :domain :accessor domain)
+   (body :type pattern :initarg :body :accessor body)))
 
 (defclass prod (binder) ()
   (:documentation "Dependent (or not) product, also noted (Πx: D, R) or
@@ -41,10 +54,17 @@
 (defclass abst (binder) ()
   (:documentation "Abstraction (λx: D, B)"))
 
+;;;
+;;; Recognisers
+;;;
+
+(defun pvarp (thing)
+  (typep thing 'pvar))
+
 (defun termp (thing)
   (typep thing 'term))
 
-(defun atomp (thing)
+(defun atom$p (thing)
   (typep thing 'atom$))
 
 (defun boxp (thing)
@@ -71,26 +91,85 @@
 (defun abstp (thing)
   (typep thing 'abst))
 
+;;;
+;;; Constructors
+;;;
+
+(defun make-pvar (&optional id)
+  (make-instance 'pvar :id id))
+
 (defun make-vari (index &optional id)
   (assert (<= 0 index))
   (make-instance 'vari :index index :id id))
 
-(defun make-name (mod id)
+(defun make-name (id &optional mod)
   (make-instance 'name :module mod :id id))
 
-(declaim (ftype (function (term (or list term)) term) make-appl))
-(defun make-appl (m args)
+(defun make-appl (op arg &rest args)
+  "Apply term OP to argument arguments ARG and ARGS."
   (flet ((mkappl (hd tl)
            (make-instance 'appl :head hd :tail tl)))
-    (if (listp args)
-        (reduce #'mkappl args :initial-value m)
-        (mkappl m args))))
+    (reduce #'mkappl args :initial-value (mkappl op arg))))
 
 (defun make-prod (domain body)
   (make-instance 'prod :domain domain :body body))
 
 (defun make-abst (domain body)
   (make-instance 'abst :domain domain :body body))
+
+(defun appl-args (m &optional args)
+  "Break an application to return the operator and the arguments as a list.  For
+instance, (appl-args (f a b c)) returns (values f '(a b c))"
+  (if (applp m)
+      (appl-args (head m) (cons (tail m) args))
+      (values m args)))
+
+(defmacro destructuring-appl ((op args) te &body body)
+  `(multiple-value-bind (,op ,args) (appl-args ,te)
+     ,@body))
+
+;;;
+;;; Syntactic equality
+;;;
+
+(defgeneric eqs (x y)
+  (:documentation "Syntactic equality on terms"))
+
+(defmethod eqs :around (x y)
+  (or (eq x y) (call-next-method)))
+
+(defmethod eqs ((x (eql +box+)) (y (eql +box+)))
+  t)
+
+(defmethod eqs ((x (eql +star+)) (y (eql +star+)))
+  t)
+
+(defmethod eqs ((x vari) (y vari))
+  (= (index x) (index y)))
+
+(defmethod eqs ((x name) (y name))
+  (and (eql (id x) (id y))
+       (eql (module x) (module y))))
+
+(defmethod eqs ((x abst) (y abst))
+  (and (eqs (domain x) (domain y))
+       (eqs (body x) (body y))))
+
+(defmethod eqs ((x prod) (y prod))
+  (and (eqs (domain x) (domain y))
+       (eqs (body x) (body y))))
+
+(defmethod eqs ((x appl) (y appl))
+  (and (eqs (head x) (head y))
+       (eqs (tail x) (tail y))))
+
+(defmethod eqs (x y)
+  (declare (ignore x y))
+  nil)
+
+;;;
+;;; Substitution related functions
+;;;
 
 (defgeneric shift (d m &optional c)
   (:documentation "D-place shift of term M above cutoff C."))
@@ -99,14 +178,14 @@
   (declare (ignore d c))
   m)
 
-(defmethod shift (d (m symbol) &optional c)
+(defmethod shift (d (m name) &optional c)
   (declare (ignore d c))
   m)
 
-(defmethod shift ((d vari) (m vari) &optional (c 0))
-  (if (< (vari-index m) c)
-      (vari-index m)
-      (+ (vari-index m) (vari-index d))))
+(defmethod shift (d (m vari) &optional (c 0))
+  (if (< (index m) c)
+      m
+      (make-vari (+ (index m) d))))
 
 (defmethod shift (d (m prod) &optional (c 0))
   (make-prod (shift d (domain m) c)
@@ -119,41 +198,59 @@
 (defmethod shift (d (m appl) &optional (c 0))
   (make-appl (shift d (head m) c) (shift d (tail m) c)))
 
-(defgeneric substit (v s m)
+(declaim (ftype (function (vari term term) (values term &optional)) substit))
+(defun substit (v s m)
+"Substitution of variable V by term S in term M, sometimes noted m[s/v]."
+  (substit* (index v) s m))
+
+(defgeneric substit* (v s m)
   (:documentation "Substitution of variable V by term S in term M, sometimes
 noted m[s/v]."))
 
-(defmethod substit (v s (m sort$))
+(defmethod substit* (v s (m sort$))
   (declare (ignore v s))
   m)
 
-(defmethod substit (v s (m name))
+(defmethod substit* (v s (m name))
   (declare (ignore v s))
   m)
 
-(defmethod substit ((v vari) s (m vari))
-  (if (= (index v) (index m)) s m))
+(defmethod substit* (v s (m vari))
+  (if (= v (index m)) s m))
 
-(defmethod substit (v s (m prod))
-  (make-prod (substit v s (domain m))
-             (substit (1+ v) (shift 1 s) (body m))))
+(defmethod substit* (v s (m prod))
+  (make-prod (substit* v s (domain m))
+             (substit* (1+ v) (shift 1 s) (body m))))
 
-(defmethod substit (v s (m abst))
-  (make-abst (substit v s (domain m))
-             (substit (1+ v) (shift 1 s) (body m))))
+(defmethod substit* (v s (m abst))
+  (make-abst (substit* v s (domain m))
+             (substit* (1+ v) (shift 1 s) (body m))))
 
-(defmethod substit (v s (m appl))
-  (make-appl (substit v s (head m))
-             (substit v s (tail m))))
+(defmethod substit* (v s (m appl))
+  (make-appl (substit* v s (head m))
+             (substit* v s (tail m))))
 
-(declaim (ftype (function (term &optional list) (values term list)) appl-args))
-(defun appl-args (m &optional args)
-  "Break an application to return the operator and the arguments as a list.  For
-instance, (appl-args (f a b c)) returns (values f '(a b c))"
-  (if (applp m)
-      (appl-args (head m) (cons (tail m) args))
-      (values m args)))
+;;;
+;;; Miscellaneous functions on terms
+;;;
 
-(defmacro destructuring-appl ((op args) te &body body)
-  `(multiple-value-bind (,op ,args) (appl-args ,te)
-     ,@body))
+(defgeneric pvars-in (te)
+  (:documentation "Return a set containing pattern variables in TE."))
+
+(defmethod pvars-in ((te binder))
+  (with-slots (domain body) te
+    (union (pvars-in domain) (pvars-in body))))
+
+(defmethod pvars-in ((te appl))
+  (destructuring-appl (op args) te
+    (reduce (lambda (acc a)
+              (nunion (pvars-in a) acc))
+            args
+            :initial-value (pvars-in op))))
+
+(defmethod pvars-in ((te pvar))
+  (list te))
+
+(defmethod pvars-in (te)
+  (declare (ignore te))
+  nil)
