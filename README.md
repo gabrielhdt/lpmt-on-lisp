@@ -31,7 +31,7 @@ scoper,
  LPMT | LPMT-on-Lisp | Dedukti2
 ---|---|---
 `*` | `:star` or `:*` | `Type`
-`λ x : E, t` | `(=> x E t)` | `(x : E) => t`
+`λ x : E, t` | `(=> (x E) t)` | `(x : E) => t`
 `Π x : E, T` | `(-> (x E) t)` | `(x : E) -> t`
 `t u` | `(t u)` | `t u`
 `f ` | `f` | `f`

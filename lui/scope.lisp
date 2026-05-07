@@ -17,8 +17,7 @@ evaluates to a term or pattern as defined in the kernel. Writing S for symbols
 E for lisp expressions and * for a list, the grammar of acceptable lisp
 expressions E is
 
-E ::= S | (-> D* E) | (=> (S E)* E) | (E E*)
-D :: (S E) | E
+E ::= S | (-> (S E)* E) | (=> (S E)* E) | (E E*)
 
 and the semantics are
 - if E is S, it is a bound variable if S is in argument VARS, otherwise it is a
