@@ -3,6 +3,10 @@ image: alpine
 stages:
   - test
 
+variables:
+  CL_QUIT: '(setf *debugger-hook* (lambda (c h) (declare (ignore c h)) (uiop:quit 1)))'
+  CL_FLAGS: '--non-interactive'
+
 test:
   stage: test
   before_script:
@@ -14,6 +18,7 @@ test:
     - mkdir -p ~/common-lisp/
     - ln -s "$CI_PROJECT_DIR" ~/common-lisp/
   script:
-    - sbcl --non-interactive --load "${HOME}"/quicklisp/setup.lisp --eval '(setf *debugger-hook* (lambda (c h) (declare (ignore c h)) (uiop:quit 1)))' --eval '(ql:quickload "lpmt-on-lisp")'
-    - sbcl --non-interactive --load "${HOME}"/quicklisp/setup.lisp --eval '(setf *debugger-hook* (lambda (c h) (declare (ignore c h)) (uiop:quit 1)))' --eval '(ql:quickload "lpmt-on-lisp/test")'
-    - sbcl --non-interactive --load "${HOME}"/quicklisp/setup.lisp --eval '(setf *debugger-hook* (lambda (c h) (declare (ignore c h)) (uiop:quit 1)))' --eval '(asdf:test-system :lpmt-on-lisp)'
+    - sbcl $CL_FLAGS --load "${HOME}"/quicklisp/setup.lisp --eval "$CL_QUIT" --eval '(ql:quickload "lpmt-on-lisp")'
+    - sbcl $CL_FLAGS --load "${HOME}"/quicklisp/setup.lisp --eval "$CL_QUIT" --eval '(ql:quickload "lpmt-on-lisp/test")'
+    - sbcl $CL_FLAGS --load "${HOME}"/quicklisp/setup.lisp --eval "$CL_QUIT" --eval '(asdf:test-system :lpmt-on-lisp)'
+    - sbcl $CL_FLAGS --load "${HOME}"/quicklisp/setup.lisp --eval "$CL_QUIT" --eval '(ql:quickload "lpmt-on-lisp/dk-compat")'
