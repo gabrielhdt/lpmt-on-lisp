@@ -26,7 +26,7 @@
    #:appl-head #:appl-tail #:destructuring-appl
 
    ;; Functions
-   #:shift #:substit #:pp-term))
+   #:shift #:substit))
 
 (defpackage :signature
   (:documentation "Define and interact with signatures of symbols. Signatures
@@ -84,3 +84,7 @@ signature.")
    #:defaxiom #:defaxiom!
    #:defsym #:defsym!
    #:defrule #:defrule!))
+
+(defpackage :printing
+  (:documentation "Printing functions for terms.")
+  (:use #:cl #:utilities #:terms))

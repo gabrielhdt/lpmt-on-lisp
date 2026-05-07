@@ -17,7 +17,8 @@ Lisp"
                  (:file "typing"
                   :depends-on ("terms" "signature" "evaluation"))))
    (:file "scope" :depends-on ("packages" "kernel"))
-   (:file "commands" :depends-on ("packages" "kernel" "scope"))))
+   (:file "commands" :depends-on ("packages" "kernel" "scope"))
+   (:file "printing" :depends-on ("packages" "kernel"))))
 
 (defsystem "lpmt-on-lisp/dk-compat"
   :description "A compatibility layer between Dedukti files and LPMT-on-Lisp."

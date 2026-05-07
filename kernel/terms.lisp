@@ -6,26 +6,17 @@
 ;; The type of types. Sometimes called Type.
 (defun star-p (thing) (eql :star thing))
 
-(defstruct (prod (:constructor make-prod (domain range))
-                 (:print-function (lambda (obj s d)
-                                    (print-unreadable-object (obj s)
-                                      (pp-term s obj d)))))
+(defstruct (prod (:constructor make-prod (domain range)))
   "Dependent (or not) product, also noted (Πx: D, R) or ((x: D) → R)."
   (domain :star :type term)
   (range 0 :type term))
 
-(defstruct (abst (:constructor make-abst (domain body))
-                 (:print-function (lambda (obj s d)
-                                    (print-unreadable-object (obj s)
-                                      (pp-term s obj d)))))
+(defstruct (abst (:constructor make-abst (domain body)))
   "Abstraction (λx: D, B)"
   (domain :star :type term)
   (body 0 :type term))
 
-(defstruct (appl (:constructor make-appl* (head tail))
-                 (:print-function (lambda (obj s d)
-                                    (print-unreadable-object (obj s)
-                                      (pp-term s obj d)))))
+(defstruct (appl (:constructor make-appl* (head tail)))
   (head 0 :type term)
   (tail 0 :type term))
 
@@ -38,30 +29,6 @@
       (symbolp thing)))
 (deftype term ()
   '(satisfies term-p))
-
-(defgeneric pp-term (stream obj &optional colon-p at-sign-p)
-  (:documentation "Prints object OBJ to STREAM, wrapping it between
-parentheses if COLON-P is true."))
-(defmethod pp-term (stream (te symbol) &optional colon-p at-sign-p)
-  (declare (ignore colon-p at-sign-p))
-  (princ te stream))
-(defmethod pp-term (stream (te integer) &optional colon-p at-sign-p)
-  (declare (ignore colon-p at-sign-p))
-  (princ te stream))
-(defmethod pp-term (stream (te prod) &optional colon-p at-sign-p)
-  (declare (ignore colon-p at-sign-p))
-  (format stream "(-> _ ~:/terms:pp-term/ ~:/terms:pp-term/)"
-          (prod-domain te) (prod-range te)))
-(defmethod pp-term (stream (te abst) &optional colon-p at-sign-p)
-  (declare (ignore colon-p at-sign-p))
-  (format stream "(=> _ ~:/terms:pp-term/ ~:/terms:pp-term/)"
-          (abst-domain te) (abst-body te)))
-(defmethod pp-term (stream (te appl) &optional colon-p at-sign-p)
-  (declare (ignore at-sign-p))
-  (if colon-p (princ "(" stream))
-  (format stream "~/terms:pp-term/ ~:/terms:pp-term/"
-          (appl-head te) (appl-tail te))
-  (if colon-p (princ ")" stream)))
 
 (defun shift (d m &optional (c 0))
   "D-place shift of term M above cutoff C."
