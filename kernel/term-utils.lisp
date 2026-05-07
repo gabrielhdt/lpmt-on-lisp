@@ -12,7 +12,10 @@ function REC-BINDER takes the current subterm as first argument."
                     (funcall base te)
                     base))
                ((binderp te)
-                (funcall rec-binder te (self (domain te)) (self (body te))))
+                (funcall rec-binder
+                         te (bound te)
+                         (self (domain te))
+                         (self (body te))))
                ((applp te)
                 (destructuring-appl (op args) te
                   (funcall rec-appl te (self op)
@@ -22,12 +25,12 @@ function REC-BINDER takes the current subterm as first argument."
 (defun tmap-atom$ (base)
   "Return a function that maps the function BASE on the atoms of its
 argument."
-  (ttrav (lambda (te domain body)
+  (ttrav (lambda (te bound domain body)
            (cond
              ((prodp te)
-              (make-prod domain body))
+              (make-prod bound domain body))
              ((abstp te)
-              (make-abst domain body))))
+              (make-abst bound domain body))))
          (lambda (te op args)
            (declare (ignore te))
            (make-appl op (car args) (cdr args)))
@@ -45,8 +48,8 @@ argument."
 
 (defun pvars-in (te)
   "Gather all pattern variables of TE"
-  (funcall (ttrav (lambda (te domain body)
-                    (declare (ignore te))
+  (funcall (ttrav (lambda (te bound domain body)
+                    (declare (ignore te bound))
                     (nunion domain body))
                   (lambda (te op args)
                     (declare (ignore te))

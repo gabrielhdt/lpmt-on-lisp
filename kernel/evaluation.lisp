@@ -132,10 +132,14 @@ signature SIG."))
   te)
 
 (defmethod snf* (sig (te prod))
-  (make-prod (snf sig (domain te)) (snf sig (body te))))
+  (make-prod (bound te)
+             (snf sig (domain te))
+             (snf sig (body te))))
 
 (defmethod snf* (sig (te abst))
-  (make-abst (snf sig (domain te)) (snf sig (body te))))
+  (make-abst (bound te)
+             (snf sig (domain te))
+             (snf sig (body te))))
 
 (defmethod snf* (sig (te appl))
   (destructuring-appl (op args) te

@@ -44,7 +44,9 @@ variables."))
   (:documentation "Application of two terms."))
 
 (defclass binder (term)
-  ((domain :type pattern :initarg :domain :accessor domain)
+  ((bound :type string :initarg :bound :accessor bound
+          :documentation "Name of the bound variable")
+   (domain :type pattern :initarg :domain :accessor domain)
    (body :type pattern :initarg :body :accessor body)))
 
 (defclass prod (binder) ()
@@ -118,11 +120,11 @@ lists, in which case they are concatenated."
                  (make-instance 'appl :head hd :tail tl))))
     (reduce #'mkappl arguments :initial-value (mkappl op arg))))
 
-(defun make-prod (domain body)
-  (make-instance 'prod :domain domain :body body))
+(defun make-prod (name domain body)
+  (make-instance 'prod :domain domain :body body :bound name))
 
-(defun make-abst (domain body)
-  (make-instance 'abst :domain domain :body body))
+(defun make-abst (name domain body)
+  (make-instance 'abst :domain domain :body body :bound name))
 
 (defun appl-args (m &optional args)
   "Break an application to return the operator and the arguments as a list.  For
@@ -200,11 +202,13 @@ If TE is not an application, OP is TE and ARGS is `nil'."
       (make-vari (+ (index m) d))))
 
 (defmethod shift (d (m prod) &optional (c 0))
-  (make-prod (shift d (domain m) c)
+  (make-prod (bound m)
+             (shift d (domain m) c)
              (shift d (body m) (1+ c))))
 
 (defmethod shift (d (m abst) &optional (c 0))
-  (make-abst (shift d (domain m) c)
+  (make-abst (bound m)
+             (shift d (domain m) c)
              (shift d (body m) (1+ c))))
 
 (defmethod shift (d (m appl) &optional (c 0))
@@ -231,11 +235,13 @@ noted m[s/v]."))
   (if (= v (index m)) s m))
 
 (defmethod substit* (v s (m prod))
-  (make-prod (substit* v s (domain m))
+  (make-prod (bound m)
+             (substit* v s (domain m))
              (substit* (1+ v) (shift 1 s) (body m))))
 
 (defmethod substit* (v s (m abst))
-  (make-abst (substit* v s (domain m))
+  (make-abst (bound m)
+             (substit* v s (domain m))
              (substit* (1+ v) (shift 1 s) (body m))))
 
 (defmethod substit* (v s (m appl))

@@ -94,8 +94,8 @@ condition of type `typing-error'."))
   (sig:find-name sig te))
 
 (defmethod infer (sig ctx (te abst))
-  (with-accessors ((dom domain) (b body)) te
-    (make-prod dom (infer sig (cons dom ctx) b))))
+  (with-accessors ((bound bound) (dom domain) (b body)) te
+    (make-prod bound dom (infer sig (cons dom ctx) b))))
 
 (defmethod infer (sig ctx (te prod))
   (with-accessors ((domain domain) (range body)) te
@@ -103,8 +103,8 @@ condition of type `typing-error'."))
            (infer-sort sig (cons domain ctx) range))))
 
 (defmethod infer (sig ctx (te appl))
-  (let* ((tail (tail te))
-         (head-inferred (infer sig ctx (head te))))
+  (let ((tail (tail te))
+        (head-inferred (infer sig ctx (head te))))
     (if-let ((head-ty-forced (ensure-product sig head-inferred)))
       (progn
         (typecheck sig ctx tail (domain head-ty-forced))

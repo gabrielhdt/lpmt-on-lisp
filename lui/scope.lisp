@@ -46,6 +46,7 @@ and the semantics are
                       (scope range vars)
                       (destructuring-bind ((var dom) &rest rest) bds
                         `(make-prod
+                          ,(symbol-name var)
                           ,(scope dom vars)
                           ,(scope* rest (cons var vars)))))))
          (scope* bindings vars))))
@@ -58,6 +59,7 @@ and the semantics are
                       (scope body vars)
                       (destructuring-bind ((var dom) &rest rest) bds
                         `(make-abst
+                          ,(symbol-name var)
                           ,(scope dom vars)
                           ,(scope* rest (cons var vars)))))))
          (scope* bindings vars))))
