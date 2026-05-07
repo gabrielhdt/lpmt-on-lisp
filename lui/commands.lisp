@@ -1,4 +1,4 @@
-(in-package :lpmt-on-lisp.commands)
+(in-package :lpmt-on-lisp)
 
 (defparameter *signature* (sig:make-signature 'default)
   "A default global signature holding decarations.")
