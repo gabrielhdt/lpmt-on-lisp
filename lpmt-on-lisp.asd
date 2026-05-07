@@ -5,6 +5,7 @@ Lisp"
   :author "Gabriel Hondet"
   :license "BSD"
   :in-order-to ((test-op (test-op "lpmt-on-lisp/tests")))
+  :serial t
   :components
   ((:file "packages")
    (:file "utilities" :depends-on ("packages"))
@@ -16,9 +17,11 @@ Lisp"
                  (:file "evaluation" :depends-on ("terms" "signature"))
                  (:file "typing"
                   :depends-on ("terms" "signature" "evaluation"))))
-   (:file "scope" :depends-on ("packages" "kernel"))
-   (:file "commands" :depends-on ("packages" "kernel" "scope"))
-   (:file "printing" :depends-on ("packages" "kernel"))))
+   (:module "lui"
+    :depends-on ("packages" "kernel")
+    :components ((:file "scope")
+                 (:file "commands" :depends-on ("scope"))
+                 (:file "printing")))))
 
 (defsystem "lpmt-on-lisp/dk-compat"
   :description "A compatibility layer between Dedukti files and LPMT-on-Lisp."

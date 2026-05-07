@@ -17,7 +17,7 @@ with LPMT-on-Lisp.
 
 The kernel implements the type system LPMT. It strives to be minimal and correct.
 
-## User interface
+## Lisp user interface
 
 Because the kernel is minimal, interacting with it may be frustrating. For
 instance, the term `λ (x : E) (y : E → E), y x` is represented by 
