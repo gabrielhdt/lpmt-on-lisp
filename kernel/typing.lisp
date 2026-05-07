@@ -37,33 +37,45 @@ expected."))
   (:documentation "Raised when symbol FROM does not have a product type but
 type GOT."))
 
-(declaim (ftype (function (signature context term) term) infer))
-(defun infer (sig ctx te)
-  "Infer the type of term TE in context CTX with symbols of signature SIG.
-Either it returns the inferred type of TE or it raises a condition of type
-`typing-error'."
-  (cond
-    ((box-p te) (error 'box-not-typable :context ctx))
-    ((star-p te) :box)
-    ((vari-p te) (nth te ctx))
-    ((symbolp te) (multiple-value-bind (typ defn rules) (find-sig sig te)
-                    (declare (ignore defn rules))
-                    typ))
-    ((abst-p te)
-     (let ((domain (abst-domain te)) (body (abst-body te)))
-       (make-prod domain (infer sig (cons domain ctx) body))))
-    ((appl-p te)
-     (let ((head (appl-head te)) (tail (appl-tail te)))
-      (let ((hd-dom (infer sig ctx head)))
-        (if (prod-p hd-dom)
-            (progn
-              (typecheck sig ctx tail (prod-domain hd-dom))
-              (shift -1 (substit 0 (shift 1 tail) (prod-range hd-dom))))
-            (error 'prod-expected :context ctx :got hd-dom :from head)))))
-    ((prod-p te)
-     (let ((domain (prod-domain te)) (range (prod-range te)))
-       (and (typecheck sig ctx domain :star)
-            (infer-sort sig (cons domain ctx) range))))))
+(defgeneric infer (sig ctx te)
+  (:documentation "Infer the type of term TE in context CTX with symbols of
+signature SIG.  Either it returns the inferred type of TE or it raises a
+condition of type `typing-error'."))
+
+(defmethod infer (sig ctx (te (eql :box)))
+  (declare (ignore sig))
+  (error 'box-not-typable :context ctx))
+
+(defmethod infer (sig ctx (te (eql :star)))
+  (declare (ignore sig ctx te))
+  :box)
+
+(defmethod infer (sig ctx (te integer))
+  (declare (ignore sig))
+  (nth te ctx))
+
+(defmethod infer (sig ctx (te symbol))
+  (multiple-value-bind (typ defn rules) (find-sig sig te)
+    (declare (ignore defn rules))
+    typ))
+
+(defmethod infer (sig ctx (te abst))
+  (let ((domain (abst-domain te)) (body (abst-body te)))
+    (make-prod domain (infer sig (cons domain ctx) body))))
+
+(defmethod infer (sig ctx (te prod))
+  (let ((domain (prod-domain te)) (range (prod-range te)))
+    (and (typecheck sig ctx domain :star)
+         (infer-sort sig (cons domain ctx) range))))
+
+(defmethod infer (sig ctx (te appl))
+  (let ((head (appl-head te)) (tail (appl-tail te)))
+    (let ((hd-dom (infer sig ctx head)))
+      (if (prod-p hd-dom)
+          (progn
+            (typecheck sig ctx tail (prod-domain hd-dom))
+            (shift -1 (substit 0 (shift 1 tail) (prod-range hd-dom))))
+          (error 'prod-expected :context ctx :got hd-dom :from head)))))
 
 (declaim (ftype (function (signature term term) boolean) convertible-p))
 (defun convertible-p (sig te1 te2)
