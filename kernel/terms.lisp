@@ -1,5 +1,33 @@
 (in-package :terms)
 
+(export
+ '(;; Types
+   pattern pvar
+   term atom$ sort$ vari name prod abst appl
+
+   ;; Recognisers
+   pvarp
+   termp
+   sortp boxp starp
+   binderp prodp abstp
+   applp
+   atom$p varip namep
+
+   ;; Sorts
+   +star+ +box+
+
+   ;; Constructors
+   make-name make-vari make-prod make-abst make-appl make-pvar
+
+   ;; Accessors
+   index id module
+   domain body
+   head tail
+   destructuring-appl
+
+   ;; Functions
+   eqs shift substit))
+
 ;;;
 ;;; Classes
 ;;;
@@ -7,8 +35,12 @@
 (defclass pattern () ()
   (:documentation "The class of patterns."))
 
-(defclass pvar (pattern)
-  ((id :accessor id :initarg :id))
+(defclass atom$ (pattern)
+  ((id :type symbol :accessor id :initarg :id))
+  (:documentation "Atomic terms."))
+
+(defclass pvar (atom$)
+  ()
   (:documentation "Pattern variable. ID may be `nil' if the term it filters can
 be forgotten."))
 
@@ -16,11 +48,7 @@ be forgotten."))
   (:documentation "The class of all terms. They are patterns without pattern
 variables."))
 
-(defclass atom$ (term)
-  ((id :type symbol :accessor id :initarg :id))
-  (:documentation "Atomic terms."))
-
-(defclass sort$ (atom$)
+(defclass sort$ (term atom$)
   ()
   (:documentation "Sorts of the calculus (in the sense of the PTS)."))
 
@@ -30,11 +58,11 @@ variables."))
 (defparameter +star+ (make-instance 'sort$ :id :star)
   "The type of types. Sometimes called Type.")
 
-(defclass vari (atom$)
+(defclass vari (term atom$)
   ((index :type integer :accessor index :initarg :index :initform 0))
   (:documentation "Bound variables (represented as de Bruijn indexes"))
 
-(defclass name (atom$)
+(defclass name (term atom$)
   ((module :type symbol :accessor module :initarg :module))
   (:documentation "A name (a constant or definition typically)."))
 
@@ -82,6 +110,9 @@ variables."))
 (defun namep (thing)
   (typep thing 'name))
 
+(defun binderp (thing)
+  (typep thing 'binder))
+
 (defun applp (thing)
   (typep thing 'appl))
 
@@ -105,11 +136,15 @@ variables."))
 (defun make-name (id &optional mod)
   (make-instance 'name :module mod :id id))
 
-(defun make-appl (op arg &rest args)
-  "Apply term OP to argument arguments ARG and ARGS."
-  (flet ((mkappl (hd tl)
-           (make-instance 'appl :head hd :tail tl)))
-    (reduce #'mkappl args :initial-value (mkappl op arg))))
+(declaim (ftype (function (pattern pattern &rest *) (values pattern &optional)) make-appl))
+(defun make-appl (op arg &rest arguments)
+  "Apply term OP to argument arguments ARG and ARGUMENTS. ARGUMENTS may be
+lists, in which case they are concatenated."
+  (labels ((mkappl (hd tl)
+             (if (listp tl)
+                 (reduce #'mkappl tl :initial-value hd)
+                 (make-instance 'appl :head hd :tail tl))))
+    (reduce #'mkappl arguments :initial-value (mkappl op arg))))
 
 (defun make-prod (domain body)
   (make-instance 'prod :domain domain :body body))
@@ -125,6 +160,8 @@ instance, (appl-args (f a b c)) returns (values f '(a b c))"
       (values m args)))
 
 (defmacro destructuring-appl ((op args) te &body body)
+  "Bind OP to the operator of application TE and ARGS to the arguments in BODY.
+If TE is not an application, OP is TE and ARGS is `nil'."
   `(multiple-value-bind (,op ,args) (appl-args ,te)
      ,@body))
 
@@ -150,6 +187,9 @@ instance, (appl-args (f a b c)) returns (values f '(a b c))"
 (defmethod eqs ((x name) (y name))
   (and (eql (id x) (id y))
        (eql (module x) (module y))))
+
+(defmethod eqs ((x pvar) (y pvar))
+  (eql (id x) (id y)))
 
 (defmethod eqs ((x abst) (y abst))
   (and (eqs (domain x) (domain y))
@@ -229,28 +269,3 @@ noted m[s/v]."))
 (defmethod substit* (v s (m appl))
   (make-appl (substit* v s (head m))
              (substit* v s (tail m))))
-
-;;;
-;;; Miscellaneous functions on terms
-;;;
-
-(defgeneric pvars-in (te)
-  (:documentation "Return a set containing pattern variables in TE."))
-
-(defmethod pvars-in ((te binder))
-  (with-slots (domain body) te
-    (union (pvars-in domain) (pvars-in body))))
-
-(defmethod pvars-in ((te appl))
-  (destructuring-appl (op args) te
-    (reduce (lambda (acc a)
-              (nunion (pvars-in a) acc))
-            args
-            :initial-value (pvars-in op))))
-
-(defmethod pvars-in ((te pvar))
-  (list te))
-
-(defmethod pvars-in (te)
-  (declare (ignore te))
-  nil)

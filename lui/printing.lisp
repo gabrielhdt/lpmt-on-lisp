@@ -8,7 +8,14 @@
 
 (defmethod print-object ((te appl) stream)
   (destructuring-appl (op args) te
-   (format stream "(~a ~{~a~^ ~})" op args)))
+   (format stream "@(~a, ~{~a~^ ~})" op args)))
 
 (defmethod print-object ((te vari) stream)
   (princ (index te) stream))
+
+(defmethod print-object ((te pvar) stream)
+  (princ #\? stream)
+  (princ (id te) stream))
+
+(defmethod print-object ((te name) stream)
+  (princ (id te) stream))

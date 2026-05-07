@@ -13,8 +13,9 @@ Lisp"
    (:module "kernel"
     :depends-on ("packages" "utilities")
     :components ((:file "terms")
-                 (:file "signature" :depends-on ("terms"))
-                 (:file "evaluation" :depends-on ("terms" "signature"))
+                 (:file "term-utils")
+                 (:file "signature" :depends-on ("terms" "term-utils"))
+                 (:file "evaluation" :depends-on ("terms" "term-utils" "signature"))
                  (:file "typing"
                   :depends-on ("terms" "signature" "evaluation"))))
    (:module "lui"
