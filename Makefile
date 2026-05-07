@@ -1,6 +1,6 @@
 CL = sbcl
 
-.PHONY: dk2lisp
+.PHONY: bin/dk2lisp
 bin/dk2lisp:
 	${CL} --non-interactive --load build.lisp
 
