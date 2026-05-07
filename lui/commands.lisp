@@ -49,7 +49,7 @@ if not given). If the type PTY is not given, it is inferred."
     `(if ,ty
          (progn
           (typecheck ,sig nil ,te ,ty)
-          (add-sig ,sig ',sym ,ty ,te))
+          (sig:add-name ,sig ',sym ,ty ,te))
          (aif (infer ,sig nil ,te)
               (if (infer-sort ,sig nil it)
                   (sig:add-name ,sig ',sym it ,te))))))
