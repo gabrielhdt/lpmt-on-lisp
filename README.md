@@ -25,7 +25,7 @@ Unlike Dedukti, _LPMT-on-Lisp_
   in the future.
 
 You are free to copy, modify and distribute LPMT-on-Lisp with attribution under
-the terms of Apache 2.0 license. See the LICENSE file for details.
+the terms of Apache 2.0 license. See the [LICENSE](./LICENSE) file for details.
 
 ## Getting started
 
