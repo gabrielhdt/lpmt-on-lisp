@@ -24,8 +24,11 @@
   ("," (return (values '|,| $@)))
   (":" (return (values '|:| $@)))
   ("_" (return (values '_ $@)))
+  ("#[a-zA-Z]+" (return (values '|command| $@)))
   ("Type" (return (values 'star :*)))
   ("def" (return (values '|def| $@)))
+  ("thm" (return (values '|thm| $@)))
+  ("injective" (return (values '|injective| $@)))
   ("[a-zA-Z0-9_]+\\.[a-zA-Z0-9_!?][a-zA-Z0-9_'!?]*" (return (values 'qid $@)))
   ("[a-zA-Z0-9_!?][a-zA-Z0-9_'!?]*" (return (values 'id (symb $@)))))
 
@@ -153,6 +156,7 @@
 (defun whitespaces-only-p (str)
   (zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return #\Page) str))))
 
+;; TODO this will fail if there's a dot in a comment
 (defun translate (inp)
   "Translate a sequence of Dedukti commands into a sequence of
 LPMT-on-Lisp commands."
