@@ -97,4 +97,4 @@ signature and returns that signature and an imperative form (suffixed by a bang
   (:documentation "Provide a parser that transform Dedukti entries to Lisp
 forms.")
   (:use #:cl #:lpmt-on-lisp.utilities)
-  (:export #:dk-parse #:dk-term-parse))
+  (:export #:parse #:term-parse))
