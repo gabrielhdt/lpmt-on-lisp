@@ -16,8 +16,6 @@
   (":=" (return (values '|:=| $@)))
   ("\\[" (return (values '|[| $@)))
   ("\\]" (return (values '|]| $@)))
-  ("\\{" (return (values '|{| $@)))
-  ("\\}" (return (values '|}| $@)))
   ("\\(" (return (values '|(| $@)))
   ("\\)" (return (values '|)| $@)))
   ("\\." (return (values '|.| $@)))
@@ -30,6 +28,9 @@
   ("thm" (return (values '|def| $@)))   ;no difference between thm and def yet
   ("injective" (return (values '|def| $@))) ;injectivity not taken into account yet
   ("injective" (return (values '|injective| $@)))
+  ("\\{\\|.*\\|\\}" (return (values 'id (symb $@))))
+  ("\\{" (return (values '|{| $@)))
+  ("\\}" (return (values '|}| $@)))
   ("[a-zA-Z0-9_]+\\.[a-zA-Z0-9_!?][a-zA-Z0-9_'!?]*" (return (values 'qid $@)))
   ("[a-zA-Z0-9_!?][a-zA-Z0-9_'!?]*" (return (values 'id (symb $@)))))
 

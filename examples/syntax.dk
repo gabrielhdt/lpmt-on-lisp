@@ -30,6 +30,9 @@ def mult : Nat -> Nat -> Nat.
 injective double : Nat -> Nat.
 [ ] double zero --> zero.
 
+(; Complicated identifiers ;)
+{|zero|} : Nat.
+
 (; Commands ;)
 #REQUIRE FOO.
 #EVAL TYPE.
