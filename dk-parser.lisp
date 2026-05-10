@@ -90,7 +90,7 @@
       *term-parser*))))
 
 (yacc:define-parser *entry-parser*
-  (:start-symbol entry)
+  (:start-symbol entries)
   (:terminals
    (nil star qid id |def| |:=| |.| |,| |;| |:| |(| |)| |{| |}| |[| |]| -> => --> |==|))
 
@@ -111,23 +111,29 @@
    (|[| |]| term |-->| term #'gen-rule-empty))
 
   (rules
-   (rule #'list)
+   (rule |.| (lambda (r dot)
+               (declare (ignore dot))
+               (list r)))
    (rule rules #'cons))
 
   (entry
-   (|def| id |:| term (lambda (def id c ty)
-                        (declare (ignore def c))
-                        `(lpmt-on-lisp:defaxiom! ,id ,ty)))
-   (id |:| term (lambda (id c ty)
-                  (declare (ignore c))
-                  `(lpmt-on-lisp:defaxiom! ,id ,ty)))
-   (|def| id |:=| term (lambda (d id ce te)
-                         (declare (ignore d ce))
-                         `(lpmt-on-lisp:defsym! ,id ,te)))
-   (|def| id |:| term |:=| term (lambda (d id co ty ce te)
-                                  (declare (ignore d co ce))
-                                  `(lpmt-on-lisp:defsym! ,id ,te ,ty)))
+   (|def| id |:| term |.| (lambda (def id c ty dot)
+                            (declare (ignore def c dot))
+                            `(lpmt-on-lisp:defaxiom! ,id ,ty)))
+   (id |:| term |.| (lambda (id c ty dot)
+                      (declare (ignore c dot))
+                      `(lpmt-on-lisp:defaxiom! ,id ,ty)))
+   (|def| id |:=| term |.| (lambda (d id ce te dot)
+                             (declare (ignore d ce dot))
+                             `(lpmt-on-lisp:defsym! ,id ,te)))
+   (|def| id |:| term |:=| term |.| (lambda (d id co ty ce te dot)
+                                      (declare (ignore d co ce dot))
+                                      `(lpmt-on-lisp:defsym! ,id ,te ,ty)))
    (rules (lambda (rs) `(lpmt-on-lisp:defrules! () ,@rs))))
+
+  (entries
+   (entry #'list)
+   (entry entries #'cons))
 
   (term
    (|(| id |:| sterm |)| -> term #'term-parse-product)
@@ -150,7 +156,7 @@
 
 ;; Entry point
 
-(defun dk-entry-parse (ent)
+(defun dk-entries-parse (ent)
   (yacc:parse-with-lexer (lexer ent) *entry-parser*))
 
 (defun whitespaces-only-p (str)
@@ -165,10 +171,7 @@ LPMT-on-Lisp commands."
             (stream (alexandria:read-stream-content-into-string inp))
             (string inp)
             (pathname (alexandria:read-file-into-string inp)))))
-    (mapcar #'dk-entry-parse
-            (remove-if
-             #'whitespaces-only-p
-             (split-sequence:split-sequence #\. content :remove-empty-subseqs t)))))
+    (dk-entries-parse content)))
 
 (defun parse (inp)
   "Parse and scope and compile a sequence of Dedukti commands."
