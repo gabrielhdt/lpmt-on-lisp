@@ -67,7 +67,7 @@ if not given). If the type PTY is not given, it is inferred."
 in signature SIG (or `*signature*' if not given)."
   (let* ((lhs (scope plhs))
          (rhs (scope prhs)))
-    `(add-rule ,sig ,lhs ,rhs)))
+    `(sig:add-rule ,sig ,lhs ,rhs)))
 
 (defmacro defrule! (plhs prhs &optional (sig '*signature*))
   "Same as `defrule' but updates SIG imperatively."
