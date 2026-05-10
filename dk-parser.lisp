@@ -153,7 +153,9 @@
 (defun whitespaces-only-p (str)
   (zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return #\Page) str))))
 
-(defun dk-parse (inp)
+(defun translate (inp)
+  "Translate a sequence of Dedukti commands into a sequence of
+LPMT-on-Lisp commands."
   (let ((content
           (typecase inp
             (stream (alexandria:read-stream-content-into-string inp))
@@ -163,3 +165,7 @@
             (remove-if
              #'whitespaces-only-p
              (split-sequence:split-sequence #\. content :remove-empty-subseqs t)))))
+
+(defun parse (inp)
+  "Parse and scope and compile a sequence of Dedukti commands."
+  (mapc #'eval (translate inp)))
