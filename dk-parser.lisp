@@ -23,11 +23,12 @@
   ("\\." (return (values '|.| $@)))
   ("," (return (values '|,| $@)))
   (":" (return (values '|:| $@)))
-  ("_" (return (values '_ $@)))
-  ("#[a-zA-Z]+" (return (values '|command| $@)))
+  ("_" (return (values '|_| '_)))
+  ("#[a-zA-Z]+.*\\." (return (values '|unknown-command| $@)))
   ("Type" (return (values 'star :*)))
   ("def" (return (values '|def| $@)))
-  ("thm" (return (values '|thm| $@)))
+  ("thm" (return (values '|def| $@)))   ;no difference between thm and def yet
+  ("injective" (return (values '|def| $@))) ;injectivity not taken into account yet
   ("injective" (return (values '|injective| $@)))
   ("[a-zA-Z0-9_]+\\.[a-zA-Z0-9_!?][a-zA-Z0-9_'!?]*" (return (values 'qid $@)))
   ("[a-zA-Z0-9_!?][a-zA-Z0-9_'!?]*" (return (values 'id (symb $@)))))
@@ -92,7 +93,14 @@
 (yacc:define-parser *entry-parser*
   (:start-symbol entries)
   (:terminals
-   (nil star qid id |def| |:=| |.| |,| |;| |:| |(| |)| |{| |}| |[| |]| -> => --> |==|))
+   (nil
+    star
+    |_|
+    qid
+    id
+    |unknown-command|
+    |def|
+    |:=| |.| |,| |;| |:| |(| |)| |{| |}| |[| |]| -> => --> |==|))
 
   (decl
    (id |:| term (lambda (id c te)
@@ -129,7 +137,11 @@
    (|def| id |:| term |:=| term |.| (lambda (d id co ty ce te dot)
                                       (declare (ignore d co ce dot))
                                       `(lpmt-on-lisp:defsym! ,id ,te ,ty)))
-   (rules (lambda (rs) `(lpmt-on-lisp:defrules! () ,@rs))))
+   (rules (lambda (rs) `(lpmt-on-lisp:defrules! () ,@rs)))
+
+   (|unknown-command| (lambda (uc)
+                        (declare (ignore uc))
+                        `t)))
 
   (entries
    (entry #'list)
@@ -148,6 +160,7 @@
 
   (aterm
    id
+   |_|
    (qid (lambda (qid)
           (declare (ignore qid))
           (error "Qualified identifiers not handled.")))

@@ -34,7 +34,6 @@ injective double : Nat -> Nat.
 #REQUIRE FOO.
 #EVAL TYPE.
 #CHECK TYPE == TYPE.
-#CHECK 
 
 (; Higher order ;)
 (; TODO ;)
