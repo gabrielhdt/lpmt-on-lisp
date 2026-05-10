@@ -1,0 +1,40 @@
+(; Stress test the parsing chain ;)
+(; With as many syntactic constructions as possible ;)
+(; See https://github.com/Deducteam/Dedukti for a reference ;)
+
+(; Declarations ;)
+Nat : Type.
+zero : Nat.
+succ : Nat -> Nat.
+
+def plus : Nat -> Nat -> Nat.
+
+(; Rewrite rules ;)
+[ n ] plus zero n --> n.
+[ n ] plus n zero --> n.
+[ n, m ] plus (succ n) m --> succ (plus n m)
+[ n, m ] plus n (succ m) --> succ (plus n m).
+(; Note that the two last rewrite rules are added in one go,
+   there's no dot between them. ;)
+
+(; Definition ;)
+def one : Nat := succ zero.
+def two := succ one. (; The type can be omitted ;)
+thm three := succ two. (; Theorem makes the definition irrelevant ;)
+
+(; Joker ;)
+def mult : Nat -> Nat -> Nat.
+[ ] mult zero _ --> zero.
+
+(; Injectivity ;)
+injective double : Nat -> Nat.
+[ ] double zero --> zero.
+
+(; Commands ;)
+#REQUIRE FOO.
+#EVAL TYPE.
+#CHECK TYPE == TYPE.
+#CHECK 
+
+(; Higher order ;)
+(; TODO ;)
