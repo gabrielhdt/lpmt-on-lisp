@@ -35,8 +35,39 @@ injective double : Nat -> Nat.
 
 (; Commands ;)
 #REQUIRE FOO.
+#EVAL[N].
+#EVAL[N,STRAT].
 #EVAL TYPE.
-#CHECK TYPE == TYPE.
+#CHECK plus zero zero == zero.
+#CHECK zero : Nat.
+#CHECKNOT one == zero.
+#CHECKNOT zero : TYPE.
+#ASSERT zero : Nat.
+#ASSERT zero == zero.
+#ASSERTNOT zero : TYPE.
+#ASSERTNOT zero == one.
+#INFER zero.
+#PRINT zero.
+
+(; Type annotations in rewrite rules ;)
+[ n : Nat ] mult n zero --> zero.
+
+(; Non linear rewrite rules ;)
+Bool : Type.
+true : Bool.
+def eq : Nat -> Nat -> Bool.
+[ n ] eq n n --> true.
 
 (; Higher order ;)
-(; TODO ;)
+
+type: Type.
+arrow : type -> type -> type.
+
+term : type -> Type.
+def app : a:type -> b:type -> term (arrow a b) -> term a -> term b.
+lambda : a : type -> b : type -> (term a -> term b) -> term (arrow a b).
+
+[f, arg] app _ _ (lambda (x => f x)) arg --> f arg.
+
+(; Bracket patterns ;)
+(; not implemented, and will probably never be ;)
