@@ -7,6 +7,7 @@
           curry if-let))
 
 (defun mkstr (&rest args)
+  "Transform the arguments into a string."
   (with-output-to-string (s)
     (dolist (a args) (princ a s))))
 

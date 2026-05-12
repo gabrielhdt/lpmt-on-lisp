@@ -51,6 +51,9 @@
   (defun term-parse-abst (p1 id c dom p2 ar body)
     (declare (ignore p1 c p2 ar))
     `(:=> ((,id ,dom)) ,body))
+  (defun term-parse-abst* (id ar body)
+    (declare (ignore ar))
+    `(:=> ((,id _)) ,body))
   (defun gen-rule (b1 ctx b2 lhs ar rhs)
     (declare (ignore b1 b2 ar))
     (list (subst-vars ctx lhs) (subst-vars ctx rhs)))
@@ -152,7 +155,8 @@
    (|(| id |:| sterm |)| -> term #'term-parse-product)
    (id |:| sterm -> term #'gen-product)
    (sterm -> term #'term-parse-arrow)
-   (|(| id |:| sterm |)| => term #'term-parse-abst)
+   (id |:| sterm => term #'term-parse-abst)
+   (id => term #'term-parse-abst*)
    sterm)
 
   (sterm
