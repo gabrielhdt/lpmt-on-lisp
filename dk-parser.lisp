@@ -6,33 +6,33 @@
   (if (null vars) pat
       (subst-vars (cdr vars) (subst (symb #\? (car vars)) (car vars) pat))))
 
-(cl-lex:define-string-lexer lexer
-  ;; FIXME: doesn't handle nested comments
-  "\\(;([^;]|;[^\\)])*;\\)"             ;ignore comments
-  ("==" (return (values '|==| $@)))
-  ("-->" (return (values '--> $@)))
-  ("->" (return (values '-> $@)))
-  ("=>" (return (values '=> $@)))
-  (":=" (return (values '|:=| $@)))
-  ("\\[" (return (values '|[| $@)))
-  ("\\]" (return (values '|]| $@)))
-  ("\\(" (return (values '|(| $@)))
-  ("\\)" (return (values '|)| $@)))
-  ("\\." (return (values '|.| $@)))
-  ("," (return (values '|,| $@)))
-  (":" (return (values '|:| $@)))
-  ("_" (return (values '|_| '_)))
-  ("#[a-zA-Z]+.*\\." (return (values '|unknown-command| $@)))
-  ("Type" (return (values 'star :*)))
-  ("def" (return (values '|def| $@)))
-  ("thm" (return (values '|def| $@)))   ;no difference between thm and def yet
-  ("injective" (return (values '|def| $@))) ;injectivity not taken into account yet
-  ("injective" (return (values '|injective| $@)))
-  ("\\{\\|.*\\|\\}" (return (values 'id (symb $@))))
-  ("\\{" (return (values '|{| $@)))
-  ("\\}" (return (values '|}| $@)))
-  ("[a-zA-Z0-9_]+\\.[a-zA-Z0-9_!?][a-zA-Z0-9_'!?]*" (return (values 'qid $@)))
-  ("[a-zA-Z0-9_!?][a-zA-Z0-9_'!?]*" (return (values 'id (symb $@)))))
+;; (cl-lex:define-string-lexer lexer
+;;   ;; FIXME: doesn't handle nested comments
+;;   "\\(;([^;]|;[^\\)])*;\\)"             ;ignore comments
+;;   ("==" (return (values '|==| $@)))
+;;   ("-->" (return (values '--> $@)))
+;;   ("->" (return (values '-> $@)))
+;;   ("=>" (return (values '=> $@)))
+;;   (":=" (return (values '|:=| $@)))
+;;   ("\\[" (return (values '|[| $@)))
+;;   ("\\]" (return (values '|]| $@)))
+;;   ("\\(" (return (values '|(| $@)))
+;;   ("\\)" (return (values '|)| $@)))
+;;   ("\\." (return (values '|.| $@)))
+;;   ("," (return (values '|,| $@)))
+;;   (":" (return (values '|:| $@)))
+;;   ("_" (return (values '|_| '_)))
+;;   ("#[a-zA-Z]+.*\\." (return (values '|unknown-command| $@)))
+;;   ("Type" (return (values 'star :*)))
+;;   ("def" (return (values '|def| $@)))
+;;   ("thm" (return (values '|def| $@)))   ;no difference between thm and def yet
+;;   ("injective" (return (values '|def| $@))) ;injectivity not taken into account yet
+;;   ("injective" (return (values '|injective| $@)))
+;;   ("\\{\\|.*\\|\\}" (return (values 'id (symb $@))))
+;;   ("\\{" (return (values '|{| $@)))
+;;   ("\\}" (return (values '|}| $@)))
+;;   ("[a-zA-Z0-9_]+\\.[a-zA-Z0-9_!?][a-zA-Z0-9_'!?]*" (return (values 'qid $@)))
+;;   ("[a-zA-Z0-9_!?][a-zA-Z0-9_'!?]*" (return (values 'id (symb $@)))))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun k-2 (a b &rest args)
@@ -94,7 +94,7 @@
       (lexer (alexandria:read-stream-content-into-string inp))
       *term-parser*))))
 
-(yacc:define-parser *entry-parser*
+(yacc:define-parser *entries-parser*
   (:start-symbol entries)
   (:terminals
    (nil
@@ -174,22 +174,25 @@
 
 ;; Entry point
 
-(defun dk-entries-parse (ent)
-  (yacc:parse-with-lexer (lexer ent) *entry-parser*))
-
 (defun whitespaces-only-p (str)
   (zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return #\Page) str))))
 
-;; TODO this will fail if there's a dot in a comment
 (defun translate (inp)
   "Translate a sequence of Dedukti commands into a sequence of
 LPMT-on-Lisp commands."
-  (let ((content
-          (typecase inp
-            (stream (alexandria:read-stream-content-into-string inp))
-            (string inp)
-            (pathname (alexandria:read-file-into-string inp)))))
-    (dk-entries-parse content)))
+  (flet ((parse (s)
+           (check-type s stream)
+           (let ((l (make-lexer s)))
+             (yacc:parse-with-lexer (lex l) *entries-parser*))))
+    (typecase inp
+      (stream
+       (parse inp))
+      (string
+       (with-input-from-string (s inp)
+         (parse s)))
+      (pathname
+       (with-open-file (s inp)
+         (parse s))))))
 
 (defun parse (inp)
   "Parse and scope and compile a sequence of Dedukti commands."
