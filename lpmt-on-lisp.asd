@@ -23,7 +23,8 @@ Lisp"
     :components ((:file "scope")
                  (:file "commands" :depends-on ("scope"))
                  (:file "printing")))
-   (:file "dk-parser" :depends-on ("packages" "kernel" "lui"))))
+   (:file "dk-lexer" :depends-on ("packages" "kernel" "lui"))
+   (:file "dk-parser" :depends-on ("dk-lexer" "packages" "kernel" "lui"))))
 
 (defsystem "lpmt-on-lisp/test"
   :depends-on ("lpmt-on-lisp" "parachute")
