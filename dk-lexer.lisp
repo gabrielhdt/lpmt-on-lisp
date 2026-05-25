@@ -10,7 +10,8 @@
 
 (defstruct (lexer (:constructor make-lexer (src)))
   (src nil :read-only t)
-  lookahead)
+  lookahead
+  (strbuf "" :type string))
 
 (defun next (lexer &optional (eof-error-p t))
   (check-type lexer lexer)
@@ -40,48 +41,57 @@
   (check-type lexer lexer)
   (lambda ()
     (case (next lexer nil)
-      (#\( (lex-lpar lexer))
+      (#\(
+       (case (peek lexer)
+         (#\;
+          (next lexer)                  ;consume semicolon
+          (lex-comment lexer))
+         (otherwise (values '|(| nil))))
       (#\) (values '|)| nil))
       (#\[ (values '|[| nil))
       (#\] (values '|]| nil))
-      (#\{ (lex-lbrace lexer))
+      (#\{
+       (case (peek lexer)
+         (#\| (lex-moustache lexer))
+         (otherwise (values '|{| nil))))
       (#\} (values '|}| nil))
       (#\, (values '|,| nil))
       (#\. (values '|.| nil))
       (#\_ (values '|_| nil))
-      (#\: (lex-col lexer))
+      (#\:
+       (case (peek lexer)
+         (#\=
+          (next lexer)                  ;consume character
+          (values '|:=| nil))
+         (otherwise
+          (values '|:| nil))))
       (#\# (lex-command lexer))
-      (#\- (lex-- lexer))
-      (#\= (lex-= lexer))
+      (#\-
+       (case (next lexer)
+         (#\> (values '-> nil))
+         (#\- (case (next lexer) 
+                (#\> (values '--> nil))
+                (otherwise (error "Lexer error: expected \">\" after \"--\""))))
+         (otherwise (error "Lexer error: expected \"-\" or \">\" after \"-\""))))
+      (#\=
+       (case (next lexer)
+         (#\= (values '|==| nil))
+         (#\> (values '=> nil))
+         (otherwise (error "Invalid character after ="))))
       ('eof (values nil nil)))))
-
-(defun lex-col (lexer)
-  (check-type lexer lexer)
-  (let ((c (next lexer)))
-    (case c
-      (#\= '|:=| nil)
-      (otherwise
-       (if (whitespacep c)
-           (values '|:| nil)
-           (error "Invalid token ~a" c))))))
-
-(defun lex-lpar (lexer)
-  (check-type lexer lexer)
-  (case (peek lexer)
-    (#\;
-     (next lexer)                       ;consume semicolon
-     (lex-comment lexer))
-    (otherwise (values '|(| nil))))
-
-(defun lex-lbrace (lexer)
-  (check-type lexer lexer)
-  (case (peek lexer)
-    (#\| (lex-moustache lexer))
-    (otherwise (values '|{| nil))))
 
 (defun lex-moustache (lexer)
   "Lex an identifier of the form {|foo bar|}"
-  (error "not implemented"))
+  (check-type lexer lexer)
+  (case (next lexer)
+    (#\| (case (peek lexer)
+           (#\} (prog1 (values '|ident| (copy-array (lexer-strbuf lexer)))
+                  (setf (lexer-strbuf lexer) "")))
+           (otherwise
+            (next lexer)                ;consume character
+            (vector-push #\| (lexer-strbuf lexer))
+            (lex-moustache lexer))))
+    (otherwise (vector-push #\| (lexer-strbuf lexer)))))
 
 (defun lex-comment (lexer &optional (depth 0))
   (check-type lexer lexer)
@@ -94,22 +104,6 @@
            (#\; (lex-comment lexer (1+ depth)))
            (otherwise (lex-comment lexer depth))))
     (otherwise (lex-comment lexer depth))))
-
-(defun lex-- (lexer)
-  (check-type lexer lexer)
-  (case (next lexer)
-    (#\> (values '-> nil))
-    (#\- (case (read-char (lexer-src lexer))
-           (#\> (values '--> nil))
-           (otherwise (error "Lexer error"))))
-    (otherwise (error "Lexer error"))))
-
-(defun lex-= (lexer)
-  (check-type lexer lexer)
-  (case (next lexer)
-    (#\= (values '|==| nil))
-    (#\> (values '=> nil))
-    (otherwise (error "Invalid character after ="))))
 
 (defun lex-command (lexer)
   (check-type lexer lexer)
