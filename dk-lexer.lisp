@@ -8,6 +8,14 @@
     (#\Tab t)
     (otherwise nil)))
 
+(defun identifier-char-p (c)
+  (check-type c character)
+  (or (and (char<= #\0 c) (char>= c #\9))
+      (and (char<= #\A c) (char>= c #\Z))
+      (and (char<= #\a c) (char>= c #\z))
+      (member c
+              '(#\_ #\? #\' #\+ #\* #\~ #\& #\^ #\@ #\= #\$ #\% #\/ #\< #\| #\- #\\ #\>))))
+
 (defstruct (lexer (:constructor make-lexer (src)))
   (src nil :read-only t)
   lookahead
@@ -37,48 +45,71 @@
           (setf (lexer-lookahead lexer) c)
           c))))
 
+(defmacro with-lexer ((l src) &body body)
+  `(let ((,l (make-lexer ,src)))
+     ,@body))
+
 (defun lex (lexer)
   (check-type lexer lexer)
   (lambda ()
-    (case (next lexer nil)
-      (#\(
-       (case (peek lexer)
-         (#\;
-          (next lexer)                  ;consume semicolon
-          (lex-comment lexer))
-         (otherwise (values '|(| nil))))
-      (#\) (values '|)| nil))
-      (#\[ (values '|[| nil))
-      (#\] (values '|]| nil))
-      (#\{
-       (case (peek lexer)
-         (#\| (lex-moustache lexer))
-         (otherwise (values '|{| nil))))
-      (#\} (values '|}| nil))
-      (#\, (values '|,| nil))
-      (#\. (values '|.| nil))
-      (#\_ (values '|_| nil))
-      (#\:
-       (case (peek lexer)
-         (#\=
-          (next lexer)                  ;consume character
-          (values '|:=| nil))
-         (otherwise
-          (values '|:| nil))))
-      (#\# (lex-command lexer))
-      (#\-
-       (case (next lexer)
-         (#\> (values '-> nil))
-         (#\- (case (next lexer) 
-                (#\> (values '--> nil))
-                (otherwise (error "Lexer error: expected \">\" after \"--\""))))
-         (otherwise (error "Lexer error: expected \"-\" or \">\" after \"-\""))))
-      (#\=
-       (case (next lexer)
-         (#\= (values '|==| nil))
-         (#\> (values '=> nil))
-         (otherwise (error "Invalid character after ="))))
-      ('eof (values nil nil)))))
+    (let ((c (next lexer nil)))
+      (cond
+        ((and (symbolp c) (eq c 'eof))
+         (values nil nil))
+        ((char= #\( c) 
+         (case (peek lexer)
+           (#\;
+            (next lexer)                ;consume semicolon
+            (lex-comment lexer))
+           (otherwise (values '|(| nil))))
+        ((char= #\) c) (values '|)| nil))
+        ((char= c #\[) (values '|[| nil))
+        ((char= c #\]) (values '|]| nil))
+        ((char= c #\{)
+         (case (peek lexer)
+           (#\| (lex-moustache lexer))
+           (otherwise (values '|{| nil))))
+        ((char= c #\}) (values '|}| nil))
+        ((char= c #\,) (values '|,| nil))
+        ((char= c #\.) (values '|.| nil))
+        ((char= c #\_) (values '|_| nil))
+        ((char= c #\:)
+         (case (peek lexer)
+           (#\=
+            (next lexer)                ;consume character
+            (values '|:=| nil))
+           (otherwise
+            (values '|:| nil))))
+        ((char= c #\#) (lex-command lexer))
+        ((char= c #\-)
+         (case (next lexer)
+           (#\> (values '-> nil))
+           (#\- (case (next lexer) 
+                  (#\> (values '--> nil))
+                  (otherwise (error "Lexer error: expected \">\" after \"--\""))))
+           (otherwise (error "Lexer error: expected \"-\" or \">\" after \"-\""))))
+        ((char= c #\=)
+         (case (next lexer)
+           (#\= (values '|==| nil))
+           (#\> (values '=> nil))
+           (otherwise (error "Invalid character after ="))))
+        ((whitespacep c)
+         (lex lexer))
+        ((identifier-char-p c)
+         (vector-push c (lexer-strbuf lexer))
+         (lex-identifier lexer))))))
+
+(defun lex-identifier (lexer)
+  (check-type lexer lexer)
+  (let ((c (next lexer)))
+    (cond
+      ((identifier-char-p c)
+       (vector-push c (lexer-strbuf lexer))
+       (lex-identifier lexer))
+      ((whitespacep c)
+       (values '|ident|
+               (prog1 (reverse (copy-array (lexer-strbuf lexer)))
+                 (setf (lexer-strbuf lexer) "")))))))
 
 (defun lex-moustache (lexer)
   "Lex an identifier of the form {|foo bar|}"
