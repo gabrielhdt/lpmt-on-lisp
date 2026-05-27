@@ -19,9 +19,10 @@
 (defstruct (lexer (:constructor make-lexer (src)))
   (src nil :read-only t)
   lookahead
-  (strbuf "" :type string))
+  (strbuf (make-array 8 :fill-pointer 0 :adjustable t :element-type 'character)))
 
 (defun next (lexer &optional (eof-error-p t))
+  "If EOF-ERROR-P is NIL, the symbol 'EOF is returned upon end of file."
   (check-type lexer lexer)
   (let ((lah (lexer-lookahead lexer)))
     (if lah
@@ -29,6 +30,9 @@
           (setf (lexer-lookahead lexer) nil)
           lah)
         (read-char (lexer-src lexer) eof-error-p 'eof))))
+
+(defun reset-strbuf (lexer)
+  (setf (fill-pointer (lexer-strbuf lexer)) 0))
 
 (defun backtrack (lexer char)
   (assert (null (lexer-lookahead lexer))
@@ -67,7 +71,9 @@
         ((char= c #\]) (values '|]| nil))
         ((char= c #\{)
          (case (peek lexer)
-           (#\| (lex-moustache lexer))
+           (#\|
+            (next lexer)                ;consume bar
+            (lex-moustache lexer))
            (otherwise (values '|{| nil))))
         ((char= c #\}) (values '|}| nil))
         ((char= c #\,) (values '|,| nil))
@@ -96,33 +102,40 @@
         ((whitespacep c)
          (lex lexer))
         ((identifier-char-p c)
-         (vector-push c (lexer-strbuf lexer))
+         (vector-push-extend c (lexer-strbuf lexer))
          (lex-identifier lexer))))))
 
 (defun lex-identifier (lexer)
   (check-type lexer lexer)
-  (let ((c (next lexer)))
+  ;; This lexer may consume the end of file because it has no clear
+  ;; right delimitation
+  (let ((c (next lexer nil)))
     (cond
-      ((identifier-char-p c)
-       (vector-push c (lexer-strbuf lexer))
-       (lex-identifier lexer))
-      ((whitespacep c)
+      ((or (eq c 'eof) (whitespacep c))
        (values '|ident|
                (prog1 (reverse (copy-array (lexer-strbuf lexer)))
-                 (setf (lexer-strbuf lexer) "")))))))
+                 (reset-strbuf lexer))))
+      ((identifier-char-p c)
+       (vector-push-extend c (lexer-strbuf lexer))
+       (lex-identifier lexer)))))
 
 (defun lex-moustache (lexer)
   "Lex an identifier of the form {|foo bar|}"
   (check-type lexer lexer)
-  (case (next lexer)
-    (#\| (case (peek lexer)
-           (#\} (prog1 (values '|ident| (copy-array (lexer-strbuf lexer)))
-                  (setf (lexer-strbuf lexer) "")))
-           (otherwise
-            (next lexer)                ;consume character
-            (vector-push #\| (lexer-strbuf lexer))
-            (lex-moustache lexer))))
-    (otherwise (vector-push #\| (lexer-strbuf lexer)))))
+  (let ((c (next lexer)))
+    (case c
+      (#\| (case (peek lexer)
+             (#\}
+              (next lexer)              ;consume character
+              (prog1 (values '|ident| (copy-array (lexer-strbuf lexer)))
+                (reset-strbuf lexer)))
+             (otherwise
+              (next lexer)              ;consume character
+              (vector-push-extend #\| (lexer-strbuf lexer))
+              (lex-moustache lexer))))
+      (otherwise
+       (vector-push-extend c (lexer-strbuf lexer))
+       (lex-moustache lexer)))))
 
 (defun lex-comment (lexer &optional (depth 0))
   (check-type lexer lexer)
@@ -143,8 +156,11 @@
       (#\. (values '|unknown-command| nil) )
       (otherwise (lex-command lexer)))))
 
-;; To test the lexer
-;; (setf instr (make-input-from-string "[[]]"))
-;; (setf lexer (make-lexer instr))
-;; (setf lfun (lex lexer))
-;; (funcall lfun)
+(defun lex-string (str)
+  (with-input-from-string (inp str)
+    (let ((l (make-lexer inp)))
+      (labels ((f ()
+                 (multiple-value-bind (lexeme datum) (funcall (lex l))
+                   (when lexeme
+                     (cons (cons lexeme datum) (f))))))
+        (f)))))
