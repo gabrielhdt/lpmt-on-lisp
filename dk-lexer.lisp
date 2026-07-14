@@ -55,7 +55,7 @@
 
 (defun lex (lexer)
   (check-type lexer lexer)
-  (lambda ()
+  (named-lambda lex* ()
     (let ((c (next lexer nil)))
       (cond
         ((and (symbolp c) (eq c 'eof))
@@ -100,7 +100,8 @@
            (#\> (values '=> nil))
            (otherwise (error "Invalid character after ="))))
         ((whitespacep c)
-         (lex lexer))
+         ;; Just ignore whitespace and restart lexer on next character
+         (lex*))
         ((identifier-char-p c)
          (vector-push-extend c (lexer-strbuf lexer))
          (lex-identifier lexer))))))
@@ -156,11 +157,12 @@
       (#\. (values '|unknown-command| nil) )
       (otherwise (lex-command lexer)))))
 
-(defun lex-string (str)
+(defun lex-string-debug (str)
   (with-input-from-string (inp str)
-    (let ((l (make-lexer inp)))
-      (labels ((f ()
-                 (multiple-value-bind (lexeme datum) (funcall (lex l))
-                   (when lexeme
-                     (cons (cons lexeme datum) (f))))))
-        (f)))))
+   (let* ((l (make-lexer inp))
+          (lexit (lex l)))
+     (labels ((f ()
+                (multiple-value-bind (lexeme datum) (funcall lexit)
+                  (when lexeme
+                    (cons (cons lexeme datum) (f))))))
+       (f)))))
