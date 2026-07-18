@@ -2,6 +2,12 @@
 
 ;; High level integration tests
 
+(defparameter *examples-dir*
+  (asdf:system-relative-pathname 'lpmt-on-lisp "examples/"))
+
+(defun example-path (filename)
+  (merge-pathnames filename *examples-dir*))
+
 (parachute:define-test ok
   (finish
    ;; Typing variables that occur in types. See the variable case of type
@@ -13,4 +19,9 @@
          (=> ((s set)
               (x (el s))
               (p (-> ((_ (el s))) (el s))))
-             (p x))))))
+             (p x)))))
+  (finish
+   (lpmt-on-lisp.dk:translate (example-path "nat.dk")))
+  (finish
+   (lpmt-on-lisp.dk:translate (example-path "syntax.dk"))))
+
