@@ -98,7 +98,7 @@
          (case (next lexer)
            (#\= (values '|==| nil))
            (#\> (values '=> nil))
-           (otherwise (error "Invalid character after ="))))
+           (otherwise (error "Lexer error: expected \"=\" or \">\" after \"=\""))))
         ((whitespacep c)
          ;; Just ignore whitespace and restart lexer on next character
          (lex*))
@@ -111,14 +111,16 @@
   ;; This lexer may consume the end of file because it has no clear
   ;; right delimitation
   (let ((c (next lexer nil)))
-    (cond
-      ((or (eq c 'eof) (whitespacep c))
-       (values 'id
-               (prog1 (copy-array (lexer-strbuf lexer))
-                 (reset-strbuf lexer))))
-      ((identifier-char-p c)
-       (vector-push-extend c (lexer-strbuf lexer))
-       (lex-identifier lexer)))))
+    (if (identifier-char-p c)
+        (progn
+          (vector-push-extend c (lexer-strbuf lexer))
+          (lex-identifier lexer))
+        (progn
+          (unless (eq c 'eof)
+            (backtrack lexer c))
+          (values 'id
+                  (prog1 (copy-array (lexer-strbuf lexer))
+                    (reset-strbuf lexer)))))))
 
 (defun lex-moustache (lexer)
   "Lex an identifier of the form {|foo bar|}"
