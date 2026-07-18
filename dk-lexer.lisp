@@ -1,5 +1,11 @@
 (in-package :lpmt-on-lisp.dk)
 
+(defparameter *keywords*
+  '(("Type" . star)
+    ("def" . def)
+    ("injective" . 'injective))
+  "Mapping from keywords to their token representation.")
+
 (defun whitespacep (c)
   (check-type c character)
   (case c
@@ -104,9 +110,9 @@
          (lex*))
         ((identifier-char-p c)
          (vector-push-extend c (lexer-strbuf lexer))
-         (lex-identifier lexer))))))
+         (lex-identifier-or-keyword lexer))))))
 
-(defun lex-identifier (lexer)
+(defun lex-identifier-or-keyword (lexer)
   (check-type lexer lexer)
   ;; This lexer may consume the end of file because it has no clear
   ;; right delimitation
@@ -114,13 +120,15 @@
     (if (identifier-char-p c)
         (progn
           (vector-push-extend c (lexer-strbuf lexer))
-          (lex-identifier lexer))
+          (lex-identifier-or-keyword lexer))
         (progn
           (unless (eq c 'eof)
             (backtrack lexer c))
-          (values 'id
-                  (prog1 (copy-array (lexer-strbuf lexer))
-                    (reset-strbuf lexer)))))))
+          (let ((str (prog1 (copy-array (lexer-strbuf lexer))
+                       (reset-strbuf lexer))))
+            (if-let ((it (assoc str *keywords* :test #'equalp)))
+              (values (cdr it) nil)
+              (values 'id str)))))))
 
 (defun lex-moustache (lexer)
   "Lex an identifier of the form {|foo bar|}"
