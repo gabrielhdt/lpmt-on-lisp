@@ -62,6 +62,9 @@
 
 ;; Parse terms
 
+;;; WARNING the term parser is duplicated between the term parser
+;;; itself and the entries parser
+
 (yacc:define-parser *term-parser*
   (:start-symbol term)
   (:terminals (star qid id |(| |)| |:| -> =>))
@@ -83,7 +86,10 @@
           (declare (ignore qid))
           (error "Qualified identifiers not handled.")))
    (|(| term |)| #'k-2)
-   star))
+   (star (lambda (star)
+           (declare (ignore star))
+           (break)
+           :star))))
 
 (defun term-parse (inp)
   (cond
@@ -170,7 +176,9 @@
           (declare (ignore qid))
           (error "Qualified identifiers not handled.")))
    (|(| term |)| #'k-2)
-   star))
+   (star (lambda (star)
+           (declare (ignore star))
+           :star))))
 
 ;; Entry point
 
