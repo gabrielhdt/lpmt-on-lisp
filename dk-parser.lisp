@@ -85,13 +85,13 @@
    (|(| term |)| #'k-2)
    star))
 
-(defun dk-term-parse (inp)
+(defun term-parse (inp)
   (cond
     ((stringp inp)
-     (yacc:parse-with-lexer (lexer inp) *term-parser*))
+     (yacc:parse-with-lexer (lex (make-lexer inp)) *term-parser*))
     ((streamp inp)
      (yacc:parse-with-lexer
-      (lexer (alexandria:read-stream-content-into-string inp))
+      (lex (make-lexer (alexandria:read-stream-content-into-string inp)))
       *term-parser*))))
 
 (yacc:define-parser *entries-parser*

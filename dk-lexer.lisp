@@ -113,8 +113,8 @@
   (let ((c (next lexer nil)))
     (cond
       ((or (eq c 'eof) (whitespacep c))
-       (values '|ident|
-               (prog1 (reverse (copy-array (lexer-strbuf lexer)))
+       (values 'id
+               (prog1 (copy-array (lexer-strbuf lexer))
                  (reset-strbuf lexer))))
       ((identifier-char-p c)
        (vector-push-extend c (lexer-strbuf lexer))
