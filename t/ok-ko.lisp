@@ -6,7 +6,7 @@
   (asdf:system-relative-pathname 'lpmt-on-lisp "examples/"))
 
 (defun example-path (filename)
-  (merge-pathnames filename *examples-dir*))
+  (uiop:subpathname *examples-dir* filename ))
 
 (parachute:define-test ok
   (finish
@@ -21,7 +21,7 @@
               (p (-> ((_ (el s))) (el s))))
              (p x)))))
   (finish
-   (lpmt-on-lisp.dk:translate (example-path "nat.dk")))
+   (lpmt-on-lisp.dk::translate (example-path "nat.dk")))
   (finish
-   (lpmt-on-lisp.dk:translate (example-path "syntax.dk"))))
+   (lpmt-on-lisp.dk::translate (example-path "syntax.dk"))))
 
