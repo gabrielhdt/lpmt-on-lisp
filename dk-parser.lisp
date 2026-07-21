@@ -6,34 +6,6 @@
   (if (null vars) pat
       (subst-vars (cdr vars) (subst (symb #\? (car vars)) (car vars) pat))))
 
-;; (cl-lex:define-string-lexer lexer
-;;   ;; FIXME: doesn't handle nested comments
-;;   "\\(;([^;]|;[^\\)])*;\\)"             ;ignore comments
-;;   ("==" (return (values '|==| $@)))
-;;   ("-->" (return (values '--> $@)))
-;;   ("->" (return (values '-> $@)))
-;;   ("=>" (return (values '=> $@)))
-;;   (":=" (return (values '|:=| $@)))
-;;   ("\\[" (return (values '|[| $@)))
-;;   ("\\]" (return (values '|]| $@)))
-;;   ("\\(" (return (values '|(| $@)))
-;;   ("\\)" (return (values '|)| $@)))
-;;   ("\\." (return (values '|.| $@)))
-;;   ("," (return (values '|,| $@)))
-;;   (":" (return (values '|:| $@)))
-;;   ("_" (return (values '|_| '_)))
-;;   ("#[a-zA-Z]+.*\\." (return (values '|unknown-command| $@)))
-;;   ("Type" (return (values 'star :*)))
-;;   ("def" (return (values '|def| $@)))
-;;   ("thm" (return (values '|def| $@)))   ;no difference between thm and def yet
-;;   ("injective" (return (values '|def| $@))) ;injectivity not taken into account yet
-;;   ("injective" (return (values '|injective| $@)))
-;;   ("\\{\\|.*\\|\\}" (return (values 'id (symb $@))))
-;;   ("\\{" (return (values '|{| $@)))
-;;   ("\\}" (return (values '|}| $@)))
-;;   ("[a-zA-Z0-9_]+\\.[a-zA-Z0-9_!?][a-zA-Z0-9_'!?]*" (return (values 'qid $@)))
-;;   ("[a-zA-Z0-9_!?][a-zA-Z0-9_'!?]*" (return (values 'id (symb $@)))))
-
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun k-2 (a b &rest args)
     "Returns the second arguments."
@@ -189,19 +161,17 @@
 (defun translate (inp)
   "Translate a sequence of Dedukti commands into a sequence of
 LPMT-on-Lisp commands."
-  (flet ((parse (s)
-           (check-type s stream)
-           (let ((l (make-lexer s)))
-             (yacc:parse-with-lexer (lex l) *entries-parser*))))
-    (typecase inp
-      (stream
-       (parse inp))
-      (string
-       (with-input-from-string (s inp)
-         (parse s)))
-      (pathname
-       (with-open-file (s inp)
-         (parse s))))))
+  (typecase inp
+    (stream
+     (yacc:parse-with-lexer (lex (make-lexer s)) *entries-parser*))
+    (string
+     (with-input-from-string (s inp)
+       (let ((l (make-lexer s)))
+         (yacc:parse-with-lexer (lex l) *entries-parser*))))
+    (pathname
+     (with-open-file (s inp)
+       (let ((l (make-lexer s)))
+         (yacc:parse-with-lexer (lex l) *entries-parser*))))))
 
 (defun parse (inp)
   "Parse and scope and compile a sequence of Dedukti commands."
