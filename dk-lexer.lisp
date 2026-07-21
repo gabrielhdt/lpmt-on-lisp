@@ -15,12 +15,12 @@
     (otherwise nil)))
 
 (defun identifier-char-p (c)
-  (check-type c character)
-  (or (and (char<= #\0 c) (char>= c #\9))
-      (and (char<= #\A c) (char>= c #\Z))
-      (and (char<= #\a c) (char>= c #\z))
-      (member c
-              '(#\_ #\? #\' #\+ #\* #\~ #\& #\^ #\@ #\= #\$ #\% #\/ #\< #\| #\- #\\ #\>))))
+  (and (characterp c)
+       (or (and (char<= #\0 c) (char>= c #\9))
+           (and (char<= #\A c) (char>= c #\Z))
+           (and (char<= #\a c) (char>= c #\z))
+           (member c
+                   '(#\_ #\? #\' #\+ #\* #\~ #\& #\^ #\@ #\= #\$ #\% #\/ #\< #\| #\- #\\ #\>)))))
 
 (defstruct (lexer (:constructor make-lexer (src)))
   (src nil :read-only t)
@@ -102,7 +102,7 @@
            (otherwise (error "Lexer error: expected \"-\" or \">\" after \"-\""))))
         ((char= c #\=)
          (case (next lexer)
-           (#\= (values '|==| nil))
+           (#\= (values '== nil))
            (#\> (values '=> nil))
            (otherwise (error "Lexer error: expected \"=\" or \">\" after \"=\""))))
         ((whitespacep c)
