@@ -94,7 +94,8 @@
 (defun term-parse (inp)
   (cond
     ((stringp inp)
-     (yacc:parse-with-lexer (lex (make-lexer inp)) *term-parser*))
+     (with-input-from-string (src inp)
+       (yacc:parse-with-lexer (lex (make-lexer src)) *term-parser*)))
     ((streamp inp)
      (yacc:parse-with-lexer
       (lex (make-lexer (alexandria:read-stream-content-into-string inp)))
@@ -108,9 +109,9 @@
     |_|
     qid
     id
-    |unknown-command|
-    |def|
-    |:=| |.| |,| |;| |:| |(| |)| |{| |}| |[| |]| -> => --> |==|))
+    unknown-command
+    def
+    |:=| |.| |,| |;| |:| |(| |)| |{| |}| |[| |]| -> => --> ==))
 
   (decl
    (id |:| term (lambda (id c te)
@@ -135,23 +136,23 @@
    (rule rules #'cons))
 
   (entry
-   (|def| id |:| term |.| (lambda (def id c ty dot)
-                            (declare (ignore def c dot))
-                            `(lpmt-on-lisp:defaxiom! ,id ,ty)))
+   (def id |:| term |.| (lambda (def id c ty dot)
+                          (declare (ignore def c dot))
+                          `(lpmt-on-lisp:defaxiom! ,id ,ty)))
    (id |:| term |.| (lambda (id c ty dot)
                       (declare (ignore c dot))
                       `(lpmt-on-lisp:defaxiom! ,id ,ty)))
-   (|def| id |:=| term |.| (lambda (d id ce te dot)
+   (def id |:=| term |.| (lambda (d id ce te dot)
                              (declare (ignore d ce dot))
                              `(lpmt-on-lisp:defsym! ,id ,te)))
-   (|def| id |:| term |:=| term |.| (lambda (d id co ty ce te dot)
+   (def id |:| term |:=| term |.| (lambda (d id co ty ce te dot)
                                       (declare (ignore d co ce dot))
                                       `(lpmt-on-lisp:defsym! ,id ,te ,ty)))
    (rules (lambda (rs) `(lpmt-on-lisp:defrules! () ,@rs)))
 
-   (|unknown-command| (lambda (uc)
-                        (declare (ignore uc))
-                        `t)))
+   (unknown-command (lambda (uc)
+                      (declare (ignore uc))
+                      `t)))
 
   (entries
    (entry #'list)
