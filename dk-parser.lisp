@@ -32,47 +32,6 @@
   (defun gen-rule-empty (b1 b2 lhs ar rhs)
     (gen-rule b1 '() b2 lhs ar rhs)))
 
-;; Parse terms
-
-;;; WARNING the term parser is duplicated between the term parser
-;;; itself and the entries parser
-
-(yacc:define-parser *term-parser*
-  (:start-symbol term)
-  (:terminals (star qid id |(| |)| |:| -> =>))
-
-  (term
-   (|(| id |:| sterm |)| -> term #'term-parse-product)
-   (id |:| sterm -> term #'gen-product)
-   (sterm -> term #'term-parse-arrow)
-   (|(| id |:| sterm |)| => term #'term-parse-abst)
-   sterm)
-  
-  (sterm
-   aterm
-   (sterm aterm))
-
-  (aterm
-   id
-   (qid (lambda (qid)
-          (declare (ignore qid))
-          (error "Qualified identifiers not handled.")))
-   (|(| term |)| #'k-2)
-   (star (lambda (star)
-           (declare (ignore star))
-           (break)
-           :star))))
-
-(defun term-parse (inp)
-  (cond
-    ((stringp inp)
-     (with-input-from-string (src inp)
-       (yacc:parse-with-lexer (lex (make-lexer src)) *term-parser*)))
-    ((streamp inp)
-     (yacc:parse-with-lexer
-      (lex (make-lexer inp))
-      *term-parser*))))
-
 (yacc:define-parser *entries-parser*
   (:start-symbol entries)
   (:terminals
