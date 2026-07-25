@@ -22,7 +22,11 @@
               (p (-> ((_ (el s))) (el s))))
              (p x)))))
   (finish
-   (lpmt-on-lisp.dk:parse (example-path "nat.dk")))
+   (progn
+     (lol:reset)
+     (lpmt-on-lisp.dk:parse (example-path "nat.dk"))))
   (finish
-   (lpmt-on-lisp.dk:parse (example-path "syntax.dk"))))
+   (progn
+     (lol:reset)
+     (lpmt-on-lisp.dk:parse (example-path "syntax.dk")))))
 
