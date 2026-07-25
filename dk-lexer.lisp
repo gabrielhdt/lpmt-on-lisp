@@ -128,7 +128,7 @@
                        (reset-strbuf lexer))))
             (if-let ((it (assoc str *keywords* :test #'equalp)))
               (values (cdr it) nil)
-              (values 'id str)))))))
+              (values 'id (intern str))))))))
 
 (defun lex-moustache (lexer)
   "Lex an identifier of the form {|foo bar|}"
@@ -138,7 +138,7 @@
       (#\| (case (peek lexer)
              (#\}
               (next lexer)              ;consume character
-              (prog1 (values '|ident| (copy-array (lexer-strbuf lexer)))
+              (prog1 (values 'id (intern (copy-array (lexer-strbuf lexer))))
                 (reset-strbuf lexer)))
              (otherwise
               (next lexer)              ;consume character
@@ -165,7 +165,7 @@
   (check-type lexer lexer)
   (let ((c (next lexer)))
     (case c
-      (#\. (values '|unknown-command| nil) )
+      (#\. (values 'unknown-command nil) )
       (otherwise (lex-command lexer)))))
 
 (defun lex-string-debug (str)
