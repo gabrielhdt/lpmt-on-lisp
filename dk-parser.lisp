@@ -1,5 +1,73 @@
 (in-package :lpmt-on-lisp.dk)
 
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun optional-symbol-p (sym)
+    (and
+     (symbolp sym)
+     (plusp (length (symbol-name sym)))
+     (char= (char (symbol-name sym) 0) #\?)))
+
+  (defun strip-optional-marker (sym)
+    (intern (subseq (symbol-name sym) 1)) (symbol-package sym))
+
+  (defun generate-rhs (action symbols opt-idxs mask)
+    "Generate the RHS associated to the combination of optional
+    indexes MASK."
+    ;; For each symbol S at index I of SYMBOLS,
+    ;; if it's not an optional variable (i.e. its position in SYMBOLS
+    ;; isn't in OPT-IDXS)
+    ;; or it's an optional variable but it is preserved by MASK,
+    ;; then it is NOT replaced by NIL
+    ;; This procedures builds the vector SYMS-AND-NILS from which we
+    ;; extract two pieces of data:
+    ;; - the LHS which is made of SYMS-WITH-NILS without NILS
+    ;; - the associated parameters of the action for that rule,
+    ;;   namely one variable per symbol in the latter vector
+    ;; - the parameters to call ACTION with
+    (let* ((syms-and-nils
+             (loop for s in symbols
+                   for i from 0
+                   with pos = (position i opt-idxs)
+                   collect (and (or (null pos) (logbitp pos mask)) s)))
+           (params (mapcar (lambda (s) (and s (gensym "V"))) syms-and-nils)))
+      (append (remove nil syms-and-nils)
+              `(lambda ,@(remove nil params)
+                 (funcall ,action ,@params)))))
+
+  (defun expand-rhs (rhs)
+    "Right-hand sides come in three flavors. They may
+1. just be a symbol,
+2. be several symbols and
+3. they may be symbols with an action. The expansion only works for
+the latter case."
+    (if (or (symbolp rhs)               ;Case 1
+            (and (listp rhs)
+                 (not (functionp (car (last rhs)))))) ;Case 2
+        (list rhs)                      ;Just return the RHS
+        (let* ((action (car (last rhs)))
+               (symbols (butlast rhs))
+               (opt-idxs (loop for s in symbols
+                               for i from 0
+                               when (optional-symbol-p s)
+                                 collect i)))
+          ;; We'll generate 2^(length symbols) rules, because we must
+          ;; enumerate all the combinations of optional symbols. To
+          ;; enumerate, we simply enumerate integers and consider
+          ;; integers as bit vectors.
+          (loop for mask from 0 to (ash 1 (length opt-idxs))
+                collect (generate-rhs action symbols opt-idxs mask))))))
+
+(defmacro define-parser* (name &body clauses)
+  `(yacc:define-parser ,name
+     ,@(mapcar (lambda (clause)
+                 (if (keywordp (car clause))
+                     ;; If the clause is an option, it's not changed
+                     ;; (options are marked by a keyword)
+                     clause
+                     (list* (car clause)
+                            (loop for rhs in (cdr clause)
+                                  append (expand-rhs rhs))))))))
+
 (defun subst-vars (vars pat)
   "For each variable X in VARS, replace X by ?X into PAT."
   ;; Variables may be a cons of an id and a type
