@@ -3,7 +3,8 @@
 (defparameter *keywords*
   '(("Type" . star)
     ("def" . def)
-    ("injective" . injective))
+    ("injective" . injective)
+    ("thm" . thm))
   "Mapping from keywords to their token representation.")
 
 (defun whitespacep (c)

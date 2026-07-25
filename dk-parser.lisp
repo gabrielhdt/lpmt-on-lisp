@@ -83,6 +83,8 @@
     id
     unknown-command
     def
+    thm
+    injective
     |:=| |.| |,| |;| |:| |(| |)| |{| |}| |[| |]| -> => --> ==))
 
   (decl
@@ -119,6 +121,12 @@
                            `(lpmt-on-lisp:defsym! ,id ,te)))
    (def id |:| term |:=| term |.| (lambda (d id co ty ce te dot)
                                     (declare (ignore d co ce dot))
+                                    `(lpmt-on-lisp:defsym! ,id ,te ,ty)))
+   (thm id |:=| term |.| (lambda (thm id ce te dot)
+                           (declare (ignore thm ce dot))
+                           `(lpmt-on-lisp:defsym! ,id ,te)))
+   (thm id |:| term |:=| term |.| (lambda (thm id co ty ce te dot)
+                                    (declare (ignore thm co ce dot))
                                     `(lpmt-on-lisp:defsym! ,id ,te ,ty)))
    (rules (lambda (rs) `(lpmt-on-lisp:defrules! () ,@rs)))
 
