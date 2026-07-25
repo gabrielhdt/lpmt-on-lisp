@@ -70,7 +70,7 @@
        (yacc:parse-with-lexer (lex (make-lexer src)) *term-parser*)))
     ((streamp inp)
      (yacc:parse-with-lexer
-      (lex (make-lexer (alexandria:read-stream-content-into-string inp)))
+      (lex (make-lexer inp))
       *term-parser*))))
 
 (yacc:define-parser *entries-parser*
@@ -163,14 +163,14 @@
 LPMT-on-Lisp commands."
   (typecase inp
     (stream
-     (yacc:parse-with-lexer (lex (make-lexer s)) *entries-parser*))
+     (yacc:parse-with-lexer (lex (make-lexer inp)) *entries-parser*))
     (string
      (with-input-from-string (s inp)
-       (let ((l (make-lexer s)))
+       (with-lexer (l s)
          (yacc:parse-with-lexer (lex l) *entries-parser*))))
     (pathname
      (with-open-file (s inp)
-       (let ((l (make-lexer s)))
+       (with-lexer (l s)
          (yacc:parse-with-lexer (lex l) *entries-parser*))))))
 
 (defun parse (inp)

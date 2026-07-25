@@ -70,7 +70,7 @@
          (case (peek lexer)
            (#\;
             (next lexer)                ;consume semicolon
-            (lex-comment lexer))
+            (lex-comment #'lex* lexer))
            (otherwise (values '|(| nil))))
         ((char= #\) c) (values '|)| nil))
         ((char= c #\[) (values '|[| nil))
@@ -148,17 +148,18 @@
        (vector-push-extend c (lexer-strbuf lexer))
        (lex-moustache lexer)))))
 
-(defun lex-comment (lexer &optional (depth 0))
+(defun lex-comment (lex-cont lexer &optional (depth 0))
+  (check-type lex-cont function)
   (check-type lexer lexer)
   (case (next lexer)
     (#\; (case (next lexer)
            (#\) (if (zerop depth)
-                    (lex lexer)
-                    (lex-comment lexer (1- depth))))))
+                    (funcall lex-cont)
+                    (lex-comment lex-cont lexer (1- depth))))))
     (#\( (case (next lexer)
-           (#\; (lex-comment lexer (1+ depth)))
-           (otherwise (lex-comment lexer depth))))
-    (otherwise (lex-comment lexer depth))))
+           (#\; (lex-comment lex-cont lexer (1+ depth)))
+           (otherwise (lex-comment lex-cont lexer depth))))
+    (otherwise (lex-comment lex-cont lexer depth))))
 
 (defun lex-command (lexer)
   (check-type lexer lexer)
