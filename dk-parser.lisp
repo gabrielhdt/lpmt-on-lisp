@@ -31,8 +31,8 @@
                    collect (and (or (null pos) (logbitp pos mask)) s)))
            (params (mapcar (lambda (s) (and s (gensym "V"))) syms-and-nils)))
       (append (remove nil syms-and-nils)
-              `(lambda ,@(remove nil params)
-                 (funcall ,action ,@params)))))
+              (list `(lambda ,(remove nil params)
+                       (funcall ,action ,@params))))))
 
   (defun expand-rhs (rhs)
     "Right-hand sides come in three flavors. They may
@@ -40,21 +40,20 @@
 2. be several symbols and
 3. they may be symbols with an action. The expansion only works for
 the latter case."
-    (if (or (symbolp rhs)               ;Case 1
-            (and (listp rhs)
-                 (not (functionp (car (last rhs)))))) ;Case 2
-        (list rhs)                      ;Just return the RHS
-        (let* ((action (car (last rhs)))
-               (symbols (butlast rhs))
-               (opt-idxs (loop for s in symbols
-                               for i from 0
-                               when (optional-symbol-p s)
-                                 collect i)))
+    (let* ((action (last rhs))
+           (symbols (butlast rhs))
+           (opt-idxs (loop for s in symbols
+                           for i from 0
+                           when (optional-symbol-p s)
+                             collect i)))
+      (if (null opt-idxs)
+          ;; If there's no optional index, just transmit the RHS
+          (list rhs)
           ;; We'll generate 2^(length symbols) rules, because we must
           ;; enumerate all the combinations of optional symbols. To
           ;; enumerate, we simply enumerate integers and consider
           ;; integers as bit vectors.
-          (loop for mask from 0 to (ash 1 (length opt-idxs))
+          (loop for mask from 0 below (ash 1 (length opt-idxs))
                 collect (generate-rhs action symbols opt-idxs mask))))))
 
 (defmacro define-parser* (name &body clauses)
@@ -66,7 +65,8 @@ the latter case."
                      clause
                      (list* (car clause)
                             (loop for rhs in (cdr clause)
-                                  append (expand-rhs rhs))))))))
+                                  append (expand-rhs rhs)))))
+               clauses)))
 
 (defun subst-vars (vars pat)
   "For each variable X in VARS, replace X by ?X into PAT."
@@ -100,7 +100,7 @@ the latter case."
   (defun gen-rule-empty (b1 b2 lhs ar rhs)
     (gen-rule b1 '() b2 lhs ar rhs)))
 
-(yacc:define-parser *entries-parser*
+(define-parser* *entries-parser*
   (:start-symbol entries)
   (:terminals
    (nil
@@ -137,12 +137,9 @@ the latter case."
    (rule rules #'cons))
 
   (entry
-   (def id |:| term |.| (lambda (def id c ty dot)
-                          (declare (ignore def c dot))
-                          `(lpmt-on-lisp:defaxiom! ,id ,ty)))
-   (id |:| term |.| (lambda (id c ty dot)
-                      (declare (ignore c dot))
-                      `(lpmt-on-lisp:defaxiom! ,id ,ty)))
+   (?def id |:| term |.| (lambda (def id c ty dot)
+                           (declare (ignore def c dot))
+                           `(lpmt-on-lisp:defaxiom! ,id ,ty)))
    (def id |:=| term |.| (lambda (d id ce te dot)
                            (declare (ignore d ce dot))
                            `(lpmt-on-lisp:defsym! ,id ,te)))
