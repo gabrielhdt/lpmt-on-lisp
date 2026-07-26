@@ -3,13 +3,14 @@
 Lisp"
   :version "0.2"
   :author "Gabriel Hondet"
-  :depends-on ("alexandria" "split-sequence" "cl-ppcre" "cl-lex" "yacc")
+  :depends-on ("alexandria" "split-sequence" "cl-ppcre" "yacc")
   :license "BSD"
   :in-order-to ((test-op (test-op "lpmt-on-lisp/test")))
   :serial t
   :components
   ((:file "packages")
    (:file "utilities")
+   (:file "yacc-ext")
    (:module "kernel"
     :depends-on ("packages" "utilities")
     :components ((:file "terms")
@@ -24,7 +25,7 @@ Lisp"
                  (:file "commands" :depends-on ("scope"))
                  (:file "printing")))
    (:file "dk-lexer" :depends-on ("packages" "kernel" "lui"))
-   (:file "dk-parser" :depends-on ("dk-lexer" "packages" "kernel" "lui"))))
+   (:file "dk-parser" :depends-on ("dk-lexer" "packages" "kernel" "lui" "yacc-ext"))))
 
 (defsystem "lpmt-on-lisp/test"
   :depends-on ("lpmt-on-lisp" "parachute")
