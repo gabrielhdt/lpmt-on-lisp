@@ -8,7 +8,7 @@
      (char= (char (symbol-name sym) 0) #\?)))
 
   (defun strip-optional-marker (sym)
-    (intern (subseq (symbol-name sym) 1)) (symbol-package sym))
+    (intern (subseq (symbol-name sym) 1) (symbol-package sym)))
 
   (defun generate-rhs (action symbols opt-idxs mask)
     "Generate the RHS associated to the combination of optional
@@ -27,12 +27,15 @@
     (let* ((syms-and-nils
              (loop for s in symbols
                    for i from 0
-                   with pos = (position i opt-idxs)
-                   collect (and (or (null pos) (logbitp pos mask)) s)))
+                   collect (let ((pos (position i opt-idxs)))
+                             (and (or (null pos) (logbitp pos mask))
+                                  (if (optional-symbol-p s)
+                                      (strip-optional-marker s)
+                                      s)))))
            (params (mapcar (lambda (s) (and s (gensym "V"))) syms-and-nils)))
       (append (remove nil syms-and-nils)
               (list `(lambda ,(remove nil params)
-                       (funcall ,action ,@params))))))
+                       (funcall ,@action ,@params))))))
 
   (defun expand-rhs (rhs)
     "Right-hand sides come in three flavors. They may
@@ -40,21 +43,23 @@
 2. be several symbols and
 3. they may be symbols with an action. The expansion only works for
 the latter case."
-    (let* ((action (last rhs))
-           (symbols (butlast rhs))
-           (opt-idxs (loop for s in symbols
-                           for i from 0
-                           when (optional-symbol-p s)
-                             collect i)))
-      (if (null opt-idxs)
-          ;; If there's no optional index, just transmit the RHS
-          (list rhs)
-          ;; We'll generate 2^(length symbols) rules, because we must
-          ;; enumerate all the combinations of optional symbols. To
-          ;; enumerate, we simply enumerate integers and consider
-          ;; integers as bit vectors.
-          (loop for mask from 0 below (ash 1 (length opt-idxs))
-                collect (generate-rhs action symbols opt-idxs mask))))))
+    (if (symbolp rhs)
+        (list rhs)
+        (let* ((action (last rhs))
+               (symbols (butlast rhs))
+               (opt-idxs (loop for s in symbols
+                               for i from 0
+                               when (optional-symbol-p s)
+                                 collect i)))
+          (if (null opt-idxs)
+              ;; If there's no optional index, just transmit the RHS
+              (list rhs)
+              ;; We'll generate 2^(length symbols) rules, because we must
+              ;; enumerate all the combinations of optional symbols. To
+              ;; enumerate, we simply enumerate integers and consider
+              ;; integers as bit vectors.
+              (loop for mask from 0 below (ash 1 (length opt-idxs))
+                    collect (generate-rhs action symbols opt-idxs mask)))))))
 
 (defmacro define-parser* (name &body clauses)
   `(yacc:define-parser ,name
