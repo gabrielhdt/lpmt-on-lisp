@@ -19,7 +19,8 @@ more symbols."
        (list nil (strip-optional-marker x)))
       ((and (listp x) (<= 2 (length x)))
        x)
-      (t nil)))
+      ((symbolp x) (list x))
+      (t (error "Invalid RHS component"))))
 
   (defun cartesian-product (choices)
     "Cartesian product of a list of choices."
@@ -29,7 +30,7 @@ more symbols."
               append (loop for y in (cartesian-product (cdr choices))
                            collect (cons x y)))))
 
-  (defun generate-rhs (action symbols choice-idxs attribution)
+  (defun generate-rhs (action attribution)
     "Generate the RHS associated to the combination of choices
 ATTRIBUTION."
     ;; For each symbol S at index I of SYMBOLS,
@@ -38,15 +39,8 @@ ATTRIBUTION."
     ;; then it is replaced by its ATTRIBUTION at index II
     ;; This procedure buils the list instance that contains a suitable
     ;; instance of symbols for the rhs.
-    (let* ((instance
-             (loop for s in symbols
-                   for i from 0
-                   collect (let ((pos (position i choice-idxs)))
-                             (if (null pos)
-                                 s
-                                 (nth pos attribution)))))
-           (params (mapcar (lambda (s) (and s (gensym "V"))) instance)))
-      (append (remove nil instance)
+    (let ((params (mapcar (lambda (s) (and s (gensym "V"))) attribution)))
+      (append (remove nil attribution)
               (list `(lambda ,(remove nil params)
                        (funcall ,@action ,@params))))))
 
@@ -61,24 +55,27 @@ there's no symbol that starts with a question mark."
     (if (symbolp rhs)
         (list rhs)
         (let* ((action (last rhs))
+               ;; TODO is it possible to analyse whether ACTION denote
+               ;; a function? If so, we could cover cases where the
+               ;; action isn't given in the rule
                (symbols (butlast rhs))
-               ;; i ∈ choice-idxs → (nth symbols i) is a choice
-               (choice-idxs (loop for s in symbols
-                                  for i from 0
-                                  when (choices s)
-                                    collect i))
-               (choices-and-nils (mapcar #'choices symbols))
-               (choices-only (remove-if #'null choices-and-nils)))
-          (if (null choice-idxs)
-              ;; If there's no optional index, just transmit the RHS
-              (list rhs)
-              (loop for attribution in (cartesian-product choices-only)
-                    collect (generate-rhs action symbols choice-idxs attribution)))))))
+               (choices (mapcar #'choices symbols)))
+          ;; The if is optional, it's semantically equivalent to the
+          ;; loop clause alone. But when the attribution is a list of
+          ;; lists of size 1, then the action is eta-expanded.
+          (if (some (lambda (at) (and (listp at) (< 1 (length at)))) choices)
+              (loop for attribution in (cartesian-product choices)
+                    collect (generate-rhs action attribution))
+              ;; Shortcut when the attribution is a list of single choices
+              (list rhs))))))
 
 ;; Tests on identity cases
 (assert (eq 'foo (car (expand-rhs 'foo))))
 (assert (equalp '((foo bar)) (expand-rhs '(foo bar))))
 (assert (equalp '((foo bar #'list)) (expand-rhs '(foo bar #'list))))
+(assert (= 2 (length (expand-rhs '(?foo bar #'list)))))
+(assert (= 4 (length (expand-rhs '(?foo bar (foo bar) #'list)))))
+(assert (= 6 (length (expand-rhs '(?foo bar (foo bar baz) #'list)))))
 
 (defmacro define-parser* (name &body clauses)
   "Syntactic extension of YACC:DEFINE-PARSER.
