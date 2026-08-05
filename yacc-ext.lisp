@@ -33,12 +33,6 @@ more symbols."
   (defun generate-rhs (action attribution)
     "Generate the RHS associated to the combination of choices
 ATTRIBUTION."
-    ;; For each symbol S at index I of SYMBOLS,
-    ;; if it's a choice variable, i.e. its index I is in CHOICE-IDXS
-    ;; at index II
-    ;; then it is replaced by its ATTRIBUTION at index II
-    ;; This procedure buils the list instance that contains a suitable
-    ;; instance of symbols for the rhs.
     (let ((params (mapcar (lambda (s) (and s (gensym "V"))) attribution)))
       (append (remove nil attribution)
               (list `(lambda ,(remove nil params)
@@ -64,8 +58,9 @@ there's no symbol that starts with a question mark."
           ;; loop clause alone. But when the attribution is a list of
           ;; lists of size 1, then the action is eta-expanded.
           (if (some (lambda (at) (and (listp at) (< 1 (length at)))) choices)
-              (loop for attribution in (cartesian-product choices)
-                    collect (generate-rhs action attribution))
+              (mapcar (lambda (attribution)
+                        (generate-rhs action attribution))
+                      (cartesian-product choices))
               ;; Shortcut when the attribution is a list of single choices
               (list rhs))))))
 
