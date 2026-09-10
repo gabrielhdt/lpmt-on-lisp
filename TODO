@@ -1,5 +1,4 @@
-The scope function returns a lisp form. It could return directly a term which may be more efficient because it removes an indirection. Either change the scope function or justify it's better like this.
+The scope function returns a lisp form. It could return directly a term which may be more efficient because it removes an indirection. Either change the scope function or justify it's better like this --> Create an AST datatype like (defstruct ast-declare name type) and make the parser generate such ast constructions. The scoper should then convert from AST nodes to core terms.
 Implement modules in dedukti signature composition and dependency.
 Review printing of bound variables.
-Finish Dedukti parsing.
 Some form of subject reduction checking?
