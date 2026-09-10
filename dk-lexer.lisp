@@ -17,9 +17,8 @@
 
 (defun identifier-char-p (c)
   (and (characterp c)
-       (or (and (char<= #\0 c) (char>= c #\9))
-           (and (char<= #\A c) (char>= c #\Z))
-           (and (char<= #\a c) (char>= c #\z))
+       (or (alpha-char-p c)
+           (digit-char-p c)
            (member c
                    '(#\_ #\? #\' #\+ #\* #\~ #\& #\^ #\@ #\= #\$ #\% #\/ #\< #\| #\- #\\ #\>)))))
 
@@ -127,7 +126,8 @@
             (backtrack lexer c))
           (let ((str (prog1 (copy-array (lexer-strbuf lexer))
                        (reset-strbuf lexer))))
-            (if-let ((it (assoc str *keywords* :test #'equalp)))
+            (if-let ((it (assoc str *keywords* :test #'equal)))
+              ;; Be sure to use #'equal to be case sensitive
               (values (cdr it) nil)
               (values 'id (intern str))))))))
 

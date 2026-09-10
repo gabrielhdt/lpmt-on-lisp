@@ -60,12 +60,12 @@ def eq : Nat -> Nat -> Bool.
 
 (; Higher order ;)
 
-type: Type.
+type : Type.
 arrow : type -> type -> type.
 
 term : type -> Type.
 def app : a:type -> b:type -> term (arrow a b) -> term a -> term b.
-lambda : a : type -> b : type -> (term a -> term b) -> term (arrow a b).
+lambda : a:type -> b:type -> (term a -> term b) -> term (arrow a b).
 
 [f, arg] app _ _ (lambda (x => f x)) arg --> f arg.
 
