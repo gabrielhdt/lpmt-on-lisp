@@ -69,12 +69,9 @@
    (rule rules #'cons))
 
   (entry
-   (?def id |:| term |.| (lambda (def id c ty dot)
-                           (declare (ignore def c dot))
-                           `(lpmt-on-lisp:defaxiom! ,id ,ty)))
-   (injective id |:| term |.| (lambda (inj id c ty dot)
-                                (declare (ignore inj c dot))
-                                `(lpmt-on-lisp:defaxiom! ,id ,ty)))
+   ((def injective nil) id |:| term |.| (lambda (def id c ty dot)
+                                          (declare (ignore def c dot))
+                                          `(lpmt-on-lisp:defaxiom! ,id ,ty)))
    ((def thm injective) id |:=| term |.| (lambda (d id ce te dot)
                                            (declare (ignore d ce dot))
                                            `(lpmt-on-lisp:defsym! ,id ,te)))
