@@ -24,9 +24,21 @@
   (finish
    (progn
      (lol:reset)
-     (lpmt-on-lisp.dk:parse (example-path "nat.dk"))))
+     (lpmt-on-lisp.dk:parse (example-path "syntax.dk"))))
   (finish
    (progn
      (lol:reset)
-     (lpmt-on-lisp.dk:parse (example-path "syntax.dk")))))
+     (let ((ast (lpmt-on-lisp.dk:parse (example-path "declaration.dk"))))
+       (lpmt-on-lisp.dk::scope
+        (lpmt-on-lisp.dk::make-env :bound nil
+                                   :signature lol:*signature*)
+        ast))))
+  (finish
+   (progn
+     (lol:reset)
+     (let ((ast (lpmt-on-lisp.dk:parse (example-path "syntax.dk"))))
+       (lpmt-on-lisp.dk::scope
+        (lpmt-on-lisp.dk::make-env :bound nil
+                                   :signature lol:*signature*)
+        ast)))))
 

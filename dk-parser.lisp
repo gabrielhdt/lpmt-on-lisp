@@ -1,37 +1,5 @@
 (in-package :lpmt-on-lisp.dk)
 
-(defun subst-vars (vars pat)
-  "For each variable X in VARS, replace X by ?X into PAT."
-  ;; Variables may be a cons of an id and a type
-  (if (null vars) pat
-      (subst-vars (cdr vars) (subst (symb #\? (car vars)) (car vars) pat))))
-
-(eval-when (:compile-toplevel :load-toplevel :execute)
-  (defun k-2 (a b &rest args)
-    "Returns the second arguments."
-    (declare (ignore a args))
-    b)
-  (defun term-parse-product (p1 id c dom p2 ar ran)
-    (declare (ignore p1 c p2 ar))
-    `(:-> ((,id ,dom)) ,ran))
-  (defun gen-product (id c dom ar ran)
-    (declare (ignore c ar))
-    `(:-> ((,id ,dom)) ,ran))
-  (defun term-parse-arrow (dom ar ran)
-    (declare (ignore ar))
-    `(:-> ((:_ ,dom)) ,ran))
-  (defun term-parse-abst (p1 id c dom p2 ar body)
-    (declare (ignore p1 c p2 ar))
-    `(:=> ((,id ,dom)) ,body))
-  (defun term-parse-abst* (id ar body)
-    (declare (ignore ar))
-    `(:=> ((,id _)) ,body))
-  (defun gen-rule (b1 ctx b2 lhs ar rhs)
-    (declare (ignore b1 b2 ar))
-    (list (subst-vars ctx lhs) (subst-vars ctx rhs)))
-  (defun gen-rule-empty (b1 b2 lhs ar rhs)
-    (gen-rule b1 '() b2 lhs ar rhs)))
-
 (define-parser* *entries-parser*
   (:start-symbol entries)
   (:terminals
@@ -59,8 +27,9 @@
                           (cons d ctx))))
 
   (rule
-   (|[| rw-context |]| term |-->| term #'gen-rule)
-   (|[| |]| term |-->| term #'gen-rule-empty))
+   (|[| ?rw-context |]| term |-->| term (lambda (bl ctx br lhs arrow rhs)
+                                          (declare (ignore bl br arrow))
+                                          (make-dk-rewrite-rule :context ctx :lhs lhs :rhs rhs))))
 
   (rules
    (rule |.| (lambda (r dot)
@@ -69,15 +38,15 @@
    (rule rules #'cons))
 
   (entry
-   ((def injective nil) id |:| term |.| (lambda (def id c ty dot)
-                                          (declare (ignore def c dot))
-                                          `(lpmt-on-lisp:defaxiom! ,id ,ty)))
-   ((def thm injective) id |:=| term |.| (lambda (d id ce te dot)
-                                           (declare (ignore d ce dot))
-                                           `(lpmt-on-lisp:defsym! ,id ,te)))
-   ((def thm injective) id |:| term |:=| term |.| (lambda (d id co ty ce te dot)
-                                                    (declare (ignore d co ce dot))
-                                                    `(lpmt-on-lisp:defsym! ,id ,te ,ty)))
+   ((def injective nil) id |:| term |.| (lambda (mod id c ty dot)
+                                          (declare (ignore c dot))
+                                          (make-dk-declaration :modifiers mod :name id :type ty)))
+   ((def thm injective) id |:=| term |.| (lambda (mod id ce te dot)
+                                           (declare (ignore ce dot))
+                                           (make-dk-definition :modifiers mod :name id :type nil :term te)))
+   ((def thm injective) id |:| term |:=| term |.| (lambda (mod id co ty ce te dot)
+                                                    (declare (ignore co ce dot))
+                                                    (make-dk-definition :modifiers mod :name id :term te :type ty)))
    (rules (lambda (rs) `(lpmt-on-lisp:defrules! () ,@rs)))
 
    (unknown-command (lambda (uc)
@@ -89,34 +58,50 @@
    (entry entries #'cons))
 
   (term
-   (|(| id |:| sterm |)| -> term #'term-parse-product)
-   (id |:| sterm -> term #'gen-product)
-   (sterm -> term #'term-parse-arrow)
-   (id |:| sterm => term #'term-parse-abst)
-   (id => term #'term-parse-abst*)
+   (|(| id |:| sterm |)| -> term (lambda (pl v c domain pr ar range)
+                                   (declare (ignore pl c pr ar))
+                                   (make-dk-dep-arrow :var v :domain domain :range range)))
+   (id |:| sterm -> term (lambda (v c domain ar range)
+                           (declare (ignore c ar))
+                           (make-dk-dep-arrow :var v :domain domain :range range)))
+   (sterm -> term (lambda (domain ar range)
+                    (declare (ignore ar))
+                    (make-dk-arrow :domain domain :range range)))
+   (id |:| sterm => term (lambda (v c domain ar body)
+                           (declare (ignore c ar))
+                           (make-dk-lambda :var v :domain domain :body body)))
+   (id => term (lambda (v ar body)
+                 (declare (ignore ar))
+                 (make-dk-lambda* :var v :body body)))
    sterm)
 
   (sterm
    aterm
-   (sterm aterm))
+   (sterm aterm (lambda (st at)
+                  (make-dk-appl :head st :operand at))))
 
   (aterm
-   id
-   |_|
+   (id (lambda (id)
+         (make-dk-name :name id)))
+   (|_| (lambda (u)
+          (declare (ignore u))
+          (make-dk-joker)))
    (qid (lambda (qid)
           (declare (ignore qid))
           (error "Qualified identifiers not handled.")))
-   (|(| term |)| #'k-2)
+   (|(| term |)| (lambda (pl te pr)
+                   (declare (ignore pl pr))
+                   (make-dk-wrapped :term te)))
    (star (lambda (star)
            (declare (ignore star))
-           :star))))
+           (make-dk-type)))))
 
 ;; Entry point
 
 (defun whitespaces-only-p (str)
   (zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return #\Page) str))))
 
-(defun translate (inp)
+(defun parse (inp)
   "Translate a sequence of Dedukti commands into a sequence of
 LPMT-on-Lisp commands."
   (typecase inp
@@ -130,7 +115,3 @@ LPMT-on-Lisp commands."
      (with-open-file (s inp)
        (with-lexer (l s)
          (yacc:parse-with-lexer (lex l) *entries-parser*))))))
-
-(defun parse (inp)
-  "Parse and scope and compile a sequence of Dedukti commands."
-  (mapc #'eval (translate inp)))
