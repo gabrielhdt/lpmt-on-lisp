@@ -97,4 +97,14 @@ signature and returns that signature and an imperative form (suffixed by a bang
   (:documentation "Provide a parser that transform Dedukti entries to Lisp
 forms.")
   (:use #:cl #:alexandria #:lpmt-on-lisp.utilities)
-  (:export #:parse))
+  (:export
+   #:parse
+   #:scope
+   #:make-env
+   #:dk-declaration
+   #:make-dk-declaration
+   #:dk-declaration-type
+   #:dk-declaration-name
+   #:dk-declaration-modifiers
+   #:make-dk-definition
+   #:make-dk-type))
