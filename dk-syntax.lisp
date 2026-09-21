@@ -2,8 +2,8 @@
 
 (defstruct command)
 
-(defstruct (dk-declaration (:include command)) modifiers name type)
-(defstruct (dk-definition (:include command)) modifiers name type term)
+(defstruct (dk-declaration (:include command)) (modifiers '()) name type)
+(defstruct (dk-definition (:include command)) (modifiers nil) name type term)
 (defstruct (dk-rewrite-rule (:include command)) context lhs rhs)
 (defstruct (dk-require (:include command)) module)
 (defstruct (dk-eval (:include command)) steps strat term)

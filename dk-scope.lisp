@@ -1,11 +1,37 @@
 (in-package :lpmt-on-lisp.dk)
 
-(defstruct env bound rw-ctx signature)
+(define-condition scoping-error (error)
+  ())
+
+(define-condition undeclared-name  (scoping-error)
+  ((name :initarg :name :reader error-name)))
+
+(defstruct (handle
+            (:constructor %make-handle (name id))
+            (:predicate handlep))
+  (name "" :type string :read-only t)
+  (id 0 :type (integer 0) :read-only t))
+
+(let ((counter 0))
+  (defun make-handle (name)
+    (%make-handle name (incf counter))))
+
+(defmethod print-object ((h handle) stream)
+  (print-unreadable-object (h stream :type t)
+    (format stream "~A/~D" (handle-name h) (handle-id h))))
+
+(defun make-global-table ()
+  (make-hash-table :test (lambda (x y) (= (handle-id x) (handle-id y)))))
+
+(defstruct env
+  (bound '())
+  (rw-ctx '())
+  (globals (make-global-table)))
 
 (defun bind (env var)
   (make-env :bound (cons var (env-bound env))
             :rw-ctx (env-rw-ctx env)
-            :signature (env-signature env)))
+            :globals (env-symbols env)))
 
 (defgeneric scope (env term))
 
@@ -18,7 +44,12 @@
     (lpmt-on-lisp.terms:make-vari idx)
     (if-let ((idx (member (dk-name-name sym) (env-rw-ctx env))))
       (lpmt-on-lisp.terms:make-pvar (intern (dk-name-name sym)))
-      (lpmt-on-lisp.terms:make-name (dk-name-name sym)))))
+      (multiple-value-bind (h present-p) (gethash (dk-name-name sym) (env-globals env))
+        (declare (ignore h))
+        (if present-p
+            ;; TODO edit term symbols to be more efficient
+            (lpmt-on-lisp.terms:make-name (dk-name-name sym))
+            (error 'undeclared-name :name (dk-name-name sym)))))))
 
 (defmethod scope (env (te dk-wrapped))
   (scope env (dk-wrapped-term te)))
@@ -55,20 +86,19 @@
                                 (scope env (dk-appl-operand te))))
 
 (defmethod scope (env (decl dk-declaration))
-  (setf (env-signature env)
-        (lpmt-on-lisp.signature:add-name
-         (env-signature env)
-         (dk-declaration-name decl)
-         (scope env (dk-declaration-type decl))))
-  env)
+  (let ((h (make-handle (dk-declaration-name decl))))
+    (prog1 (make-dk-declaration :modifiers (dk-declaration-modifiers decl)
+                                :name h
+                                :type (scope env (dk-declaration-type decl)))
+      (setf (gethash (dk-declaration-name decl) (env-globals env)) h))))
 
 (defmethod scope (env (defn dk-definition))
-  (setf (env-signature env)
-        (lpmt-on-lisp.signature.add-name
-         (env-signature env)
-         (dk-declaration-name decl)
-         (scope env (dk-definition-type decl))
-         (scope env (dk-definition-term decl)))))
+  (let ((h (make-handle (dk-definition-name defn))))
+    (prog1 (make-dk-definition :modifiers (dk-definition-modifiers defn)
+                               :name h
+                               :type (scope env (dk-definition-type defn))
+                               :term (scope env (dk-definition-term defn)))
+      (setf (gethash (dk-definition-name defn) (env-globals env)) h))))
 
 (defmethod scope (env (rwr dk-rewrite-rule))
   (setf (env-rw-ctx env) (dk-rewrite-rule-context rwr))
@@ -77,6 +107,14 @@
          (env-signature env)
          (scope env (dk-rewrite-rule-lhs rwr))
          (scope env (dk-rewrite-rule-rhs rwr)))))
+
+(defmethod scope (env (req dk-require))
+  (declare (ignore env req))
+  (assert nil () ""))
+
+(defmethod scope (env (ev dk-eval))
+  (declare (ignore env))
+  (format *error-output* "EVALUATE ~a" (dk-eval-term ev)))
 
 (defmethod scope (env (cmds list))
   (if (null cmds)
