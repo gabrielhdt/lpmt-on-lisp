@@ -21,7 +21,7 @@
     (format stream "~A/~D" (handle-name h) (handle-id h))))
 
 (defun make-global-table ()
-  (make-hash-table :test (lambda (x y) (= (handle-id x) (handle-id y)))))
+  (make-hash-table :test #'equal))
 
 (defstruct env
   (bound '())
@@ -31,7 +31,11 @@
 (defun bind (env var)
   (make-env :bound (cons var (env-bound env))
             :rw-ctx (env-rw-ctx env)
-            :globals (env-symbols env)))
+            :globals (env-globals env)))
+
+;; Only rewrite rules change shape during scoping so here's the new
+;; structure
+(defstruct (scoped-rewrite-rule (:include command)) lhs rhs)
 
 (defgeneric scope (env term))
 
@@ -101,12 +105,13 @@
       (setf (gethash (dk-definition-name defn) (env-globals env)) h))))
 
 (defmethod scope (env (rwr dk-rewrite-rule))
+  (assert (null (env-rw-ctx env)))
   (setf (env-rw-ctx env) (dk-rewrite-rule-context rwr))
-  (setf (env-signature env)
-        (lpmt-on-lisp.signature:add-rule
-         (env-signature env)
-         (scope env (dk-rewrite-rule-lhs rwr))
-         (scope env (dk-rewrite-rule-rhs rwr)))))
+  (unwind-protect
+       (let ((lhs (scope env (dk-rewrite-rule-lhs rwr)))
+             (rhs (scope env (dk-rewrite-rule-rhs rwr))))
+         (make-scoped-rewrite-rule :lhs lhs :rhs rhs))
+    (setf (env-rw-ctx env) nil)))
 
 (defmethod scope (env (req dk-require))
   (declare (ignore env req))

@@ -39,11 +39,13 @@ Lisp"
                (:file "commands")
                (:file "ok-ko")
                (:file "computation")
-               (:file "patterns"))
+               (:file "patterns")
+               (:file "dedukti"))
   :perform (test-op (o c)
                     (symbol-call :parachute :test
                                  '(:kernel/test
                                    :scope/test
                                    :commands/test
                                    :ok-ko/test
-                                   :miscellaneous/test))))
+                                   :miscellaneous/test
+                                   :lpmt-on-lisp/test))))
