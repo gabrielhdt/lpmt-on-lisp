@@ -1,15 +1,15 @@
-(in-package :lpmt-on-lisp/test)
+(in-package :lpmt-on-lisp/dedukti)
 
-(define-test dk-scope-commands
-  (let* ((env0 (dk:make-env))
-         (scmd (dk:scope
-                env0
-                (dk:make-dk-declaration :name "Nat"
-                                        :type (dk:make-dk-type)))))
-    ;; The output of the scoper is a scoped command
-    (of-type dk:dk-declaration scmd)
-    (true (lpmt-on-lisp.terms:termp (dk:dk-declaration-type scmd))
-          "Terms are scoped")
-    ;; It's not clear yet what the name should be
+(defparameter *syntax-test-file*
+  (uiop:subpathname (asdf:system-relative-pathname 'lpmt-on-lisp "examples/") "syntax.dk"))
+
+(define-test parse-completeness
+  (finish (dk:parse *syntax-test-file*)))
+
+(define-test scope-completeness
+  :depends-on (parse-completeness)
+  (let ((ast (dk:parse *syntax-test-file*))
+        (env0 (dk:make-env)))
+    (finish (dk:scope env0 ast))
     (isnt equalp env0 (dk:make-env)
-          "Scoping mutates the environment in-place")))
+          "Scoping has mutated environment ~a" env0)))
