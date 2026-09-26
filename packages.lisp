@@ -93,18 +93,79 @@ signature and returns that signature and an imperative form (suffixed by a bang
    (:sig #:lpmt-on-lisp.signature))
   (:use #:cl #:lpmt-on-lisp.utilities #:lpmt-on-lisp.terms #:lpmt-on-lisp.typing))
 
+(defpackage :lpmt-on-lisp.dk-syntax
+  (:documentation "Dedukti syntax.")
+  (:use #:cl)
+  (:shadow #:declaration #:print #:lambda #:require #:check-type #:eval #:type)
+  (:export
+
+   ;; Commands
+
+   #:command #:command-p
+
+   #:declaration
+   #:make-declaration
+   #:declaration-p
+   #:declaration-type
+   #:declaration-name
+   #:declaration-modifiers
+
+   #:definition
+   #:make-definition
+   #:definition-p
+   #:definition-modifiers
+   #:definition-name
+   #:definition-type
+   #:definition-term
+
+   #:rewrite-rule
+   #:rewrite-rule-p
+   #:make-rewrite-rule
+   #:rewrite-rule-context
+   #:rewrite-rule-lhs
+   #:rewrite-rule-rhs
+
+   #:require
+   #:require-p
+
+   #:eval #:eval-p #:eval-term #:eval-strat #:eval-context
+
+   ;; Terms
+
+   #:term
+   #:term-p
+
+   #:type
+   #:type-p
+   #:make-type
+
+   #:name #:name-p #:make-name
+   #:name-name
+
+   #:arrow
+   #:arrow-p
+   #:make-arrow
+   #:arrow-var #:arrow-domain #:arrow-range
+
+   #:lambda
+   #:lambda-p
+   #:make-lambda
+   #:lambda-var #:lambda-domain #:lambda-body
+
+   #:appl #:appl-p #:make-appl
+   #:appl-head #:appl-operand
+
+   #:joker #:joker-p #:make-joker
+
+   #:wrapped #:wrapped-p #:make-wrapped
+   #:wrapped-term))
+
 (defpackage :lpmt-on-lisp.dk
   (:documentation "Provide a parser that transform Dedukti entries to Lisp
 forms.")
   (:use #:cl #:alexandria #:lpmt-on-lisp.utilities)
+  (:local-nicknames (:dk-ast #:lpmt-on-lisp.dk-syntax))
   (:export
    #:parse
    #:scope
-   #:make-env
-   #:dk-declaration
-   #:make-dk-declaration
-   #:dk-declaration-type
-   #:dk-declaration-name
-   #:dk-declaration-modifiers
-   #:make-dk-definition
-   #:make-dk-type))
+   #:make-env))

@@ -20,12 +20,5 @@
          (=> ((s set)
               (x (el s))
               (p (-> ((_ (el s))) (el s))))
-             (p x)))))
-  (finish (lpmt-on-lisp.dk:parse (example-path "syntax.dk")))
-  (finish
-   (let ((ast (lpmt-on-lisp.dk:parse (example-path "declaration.dk"))))
-     (lpmt-on-lisp.dk:scope (lpmt-on-lisp.dk:make-env) ast)))
-  (finish
-   (let ((ast (lpmt-on-lisp.dk:parse (example-path "syntax.dk"))))
-     (lpmt-on-lisp.dk:scope (lpmt-on-lisp.dk:make-env) ast))))
+             (p x))))))
 

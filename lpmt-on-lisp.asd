@@ -48,4 +48,4 @@ Lisp"
                                    :commands/test
                                    :ok-ko/test
                                    :miscellaneous/test
-                                   :lpmt-on-lisp/test))))
+                                   :lpmt-on-lisp/dedukti))))
