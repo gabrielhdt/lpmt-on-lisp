@@ -4,7 +4,9 @@
   ())
 
 (define-condition undeclared-name  (scoping-error)
-  ((name :initarg :name :reader error-name)))
+  ((name :initarg :name :reader error-name))
+  (:report (lambda (condition stream)
+             (format stream "Undeclared name ~s" (error-name condition)))))
 
 (defstruct (handle
             (:constructor %make-handle (name id))
@@ -46,7 +48,7 @@
 (defmethod scope (env (sym dk-ast:name))
   (if-let ((idx (position (dk-ast:name-name sym) (env-bound env))))
     (lpmt-on-lisp.terms:make-vari idx)
-    (if-let ((idx (member (dk-ast:name-name sym) (env-rw-ctx env))))
+    (if-let ((idx (member (dk-ast:name-name sym) (env-rw-ctx env) :test #'equal)))
       (lpmt-on-lisp.terms:make-pvar (intern (dk-ast:name-name sym)))
       (multiple-value-bind (h present-p) (gethash (dk-ast:name-name sym) (env-globals env))
         (declare (ignore h))

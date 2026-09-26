@@ -139,7 +139,7 @@
       (#\| (case (peek lexer)
              (#\}
               (next lexer)              ;consume character
-              (prog1 (values 'id (intern (copy-array (lexer-strbuf lexer))))
+              (multiple-value-prog1 (values 'id (copy-array (lexer-strbuf lexer)))
                 (reset-strbuf lexer)))
              (otherwise
               (next lexer)              ;consume character
