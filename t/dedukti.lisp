@@ -3,10 +3,13 @@
 (defparameter *syntax-test-file*
   (uiop:subpathname (asdf:system-relative-pathname 'lpmt-on-lisp "examples/") "syntax.dk"))
 
+(define-test dedukti)
+
 (define-test parse-completeness
+  :parent dedukti
   (finish (dk:parse *syntax-test-file*)))
 
-(define-test scope-completeness
+(define-test (dedukti scope-completeness)
   :depends-on (parse-completeness)
   (let ((ast (dk:parse *syntax-test-file*))
         (env0 (dk:make-env)))
