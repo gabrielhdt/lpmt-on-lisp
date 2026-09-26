@@ -113,8 +113,9 @@
 
 (defmethod scope (env (cmds list))
   (if (null cmds)
-      env
-      (let ((cmd (car cmds)))
-        (check-type cmd dk-ast:command)
-        (scope (scope env cmd)
-               (cdr cmds)))))
+      nil
+      (etypecase (car cmds)
+        (list (scope env (append (car cmds) (cdr cmds))))
+        (dk-ast:command
+         (let ((scoped-cmd (scope env (car cmds))))
+           (cons scoped-cmd (scope env (cdr cmds))))))))
