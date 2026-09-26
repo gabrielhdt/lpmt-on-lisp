@@ -53,8 +53,7 @@
                                                     (dk-ast:make-definition :modifiers mod
                                                                             :name id
                                                                             :term te :type ty)))
-   ;; WTF is this rule doing there
-   (rules (lambda (rs) (list rs)))
+   (rules #'identity)
    (unknown-command (lambda (uc)
                       (declare (ignore uc))
                       `t)))
