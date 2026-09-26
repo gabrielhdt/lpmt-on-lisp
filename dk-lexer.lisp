@@ -129,7 +129,7 @@
             (if-let ((it (assoc str *keywords* :test #'equal)))
               ;; Be sure to use #'equal to be case sensitive
               (values (cdr it) nil)
-              (values 'id (intern str))))))))
+              (values 'id str)))))))
 
 (defun lex-moustache (lexer)
   "Lex an identifier of the form {|foo bar|}"

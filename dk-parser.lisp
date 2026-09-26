@@ -53,8 +53,8 @@
                                                     (dk-ast:make-definition :modifiers mod
                                                                             :name id
                                                                             :term te :type ty)))
-   (rules (lambda (rs) `(lpmt-on-lisp:defrules! () ,@rs)))
-
+   ;; WTF is this rule doing there
+   (rules (lambda (rs) (list rs)))
    (unknown-command (lambda (uc)
                       (declare (ignore uc))
                       `t)))
