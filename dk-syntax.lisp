@@ -20,3 +20,10 @@
 (defstruct (appl (:include term)) head operand)
 (defstruct (joker (:include term)))
 (defstruct (wrapped (:include term) (:constructor make-wrapped (term))) term)
+
+(defun astp (cmds)
+  "Recognizer for a proper Dedukti abstract syntax tree."
+  (every (cl:lambda (cmd)
+           (or (and (listp cmd) (every #'command-p cmd))
+               (command-p cmd)))
+         cmds))

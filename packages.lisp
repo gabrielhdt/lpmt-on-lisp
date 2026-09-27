@@ -99,6 +99,8 @@ signature and returns that signature and an imperative form (suffixed by a bang
   (:shadow #:declaration #:print #:lambda #:require #:check-type #:eval #:type)
   (:export
 
+   #:astp
+
    ;; Commands
 
    #:command #:command-p
