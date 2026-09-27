@@ -56,7 +56,7 @@
    (rules #'identity)
    (unknown-command (lambda (uc)
                       (declare (ignore uc))
-                      `t)))
+                      (assert nil))))
 
   (entries
    (entry #'list)
