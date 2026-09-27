@@ -96,10 +96,10 @@ signature and returns that signature and an imperative form (suffixed by a bang
 (defpackage :lpmt-on-lisp.dk-syntax
   (:documentation "Dedukti syntax.")
   (:use #:cl)
-  (:shadow #:declaration #:print #:lambda #:require #:check-type #:eval #:type)
+  (:shadow #:declaration #:print #:lambda #:require #:check-type #:eval #:type #:eq)
   (:export
 
-   #:astp
+   #:astp #:eq
 
    ;; Commands
 
