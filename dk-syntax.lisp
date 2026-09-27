@@ -27,3 +27,29 @@
            (or (and (listp cmd) (every #'command-p cmd))
                (command-p cmd)))
          cmds))
+
+(defgeneric eq (x y))
+
+;; Fallback method
+(defmethod eq ((x t) (y t))
+  (declare (ignore x y))
+  nil)
+
+(defmethod eq ((ty1 type) (ty2 type))
+  (declare (ignore ty1 ty2))
+  t)
+
+(defmethod eq ((x arrow) (y arrow))
+  (and (eq (arrow-var x) (arrow-var y))
+       (eq (arrow-domain x) (arrow-domain y))
+       (eq (arrow-range x) (arrow-range y))))
+
+(defmethod eq ((x name) (y name))
+  (eq (name-name x) (name-name y)))
+
+(defmethod eq ((x lambda) (y lambda))
+  (and (eq (lambda-var x) (lambda-var y))
+       (eq (lambda-domain x) (lambda-domain y))
+       (eq (lambda-body x) (lambda-body y))))
+
+;; TODO complete AST equality
