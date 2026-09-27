@@ -7,7 +7,13 @@
 
 (define-test parse-completeness
   :parent dedukti
-  (finish (dk:parse *syntax-test-file*)))
+  (finish (dk:parse *syntax-test-file*))
+  (let ((ast (dk:parse *syntax-test-file*)))
+    (true (every (lambda (cmd)
+                   (or (and (listp cmd)
+                            (every #'dk-ast:command-p cmd))
+                       (dk-ast:command-p cmd)))
+                 ast))))
 
 (define-test (dedukti scope-completeness)
   :depends-on (parse-completeness)
