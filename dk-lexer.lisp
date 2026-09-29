@@ -8,8 +8,14 @@
   "Mapping from keywords to their token representation.")
 
 (defparameter *hash-commands*
-  '("eval" "require" "check" "checknot" "assert" "assertnot" "print")
-  "Hash commands.")
+  '(("EVAL" . |#eval|)
+    ("REQUIRE" . |#require|)
+    ("CHECK" . |#check|)
+    ("CHECKNOT" . |#checknot|)
+    ("ASSERT" . |#assert|)
+    ("ASSERTNOT" . |#assertnot|)
+    ("PRINT" . |#print|))
+  "Hash commands and their associated symbol.")
 
 (define-condition lexer-error (error)
   ((line :initarg :line :reader lexer-error-line)
@@ -30,7 +36,7 @@
 (define-condition invalid-character (lexer-error)
   ((character :initarg :character :reader invalid-character-character))
   (:report (lambda (c stream)
-             (format stream "Invalid character ~A at ~A:~A"
+             (format stream "Invalid character ~S at ~A:~A"
                      (invalid-character-character c)
                      (lexer-error-line c)
                      (lexer-error-column c)))))
@@ -133,6 +139,9 @@
            (#\= (values '== nil))
            (#\> (values '=> nil))
            (otherwise (error "Lexer error: expected \"=\" or \">\" after \"=\""))))
+        ((digit-char-p c)
+         (vector-push-extend c (lexer-strbuf lexer))
+         (lex-number lexer))
         ((whitespacep c)
          ;; Just ignore whitespace and restart lexer on next character
          (lex*))
@@ -193,23 +202,23 @@
 (defun lex-command (lexer)
   (check-type lexer lexer)
   (let ((c (next lexer)))
-    (cond
-      ((alpha-char-p c)
-       (vector-push-extend c (lexer-strbuf lexer))
-       (lex-command lexer))
-      ((char= #\. c)
-       (let ((cmd (prog1 (copy-array (lexer-strbuf lexer))
-                    (reset-strbuf lexer))))
-         (unless (member cmd *hash-commands* :test #'string=)
-           (error 'unknown-hash-command
-                  :command cmd
-                  :line nil
-                  :column nil))
-         (values (intern (concatenate 'string "#" cmd)) cmd)))
-      (t (error 'invalid-character
-                :character c
-                :line nil
-                :column nil)))))
+    (if (alpha-char-p c)
+        (progn
+          (vector-push-extend c (lexer-strbuf lexer))
+          (lex-command lexer))
+        (let ((cmd (prog1 (copy-array (lexer-strbuf lexer))
+                     (reset-strbuf lexer))))
+          (backtrack lexer c)
+          (if-let ((it (assoc cmd *hash-commands* :test #'equal)))
+            (values (cdr it) cmd)
+            (error 'unknown-hash-command
+                   :command cmd
+                   :line nil
+                   :column nil))))))
+
+(defun lex-number (lexer)
+  (check-type lexer lexer)
+  (assert nil))
 
 (defun lex-string-debug (str)
   (with-input-from-string (inp str)
