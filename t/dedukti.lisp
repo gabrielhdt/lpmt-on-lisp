@@ -61,7 +61,11 @@
                                             :lhs (ap (ap (nm "mult") (nm "n")) (nm "zero"))
                                             :rhs (nm "zero"))))
       (dk:parse "[n: Nat] mult n zero --> zero.")
-      "Rewrite rule with typed context"))
+      "Rewrite rule with typed context")
+  (is dk-ast:eq
+      (list (dk-ast:make-require "foo"))
+      (dk:parse "#REQUIRE foo.")
+      "Module requirement"))
 
 (define-test parse-completeness
   :parent dedukti

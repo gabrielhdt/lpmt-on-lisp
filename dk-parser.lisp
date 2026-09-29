@@ -11,6 +11,7 @@
     unknown-command
     def
     thm
+    num
     injective
     |#require|
     |#check| |#checknot|
@@ -70,6 +71,13 @@
    (|#infer| term |.| (lambda (kw te dot)
                         (declare (ignore kw dot))
                         (dk-ast:make-infer te)))
+   (|#eval| term |.| (lambda (kw te dot)
+                       (declare (ignore kw dot))
+                       (dk-ast:make-eval :term te)))
+   (|#eval| |[| num |]| term |.| (lambda (kw te lb num rb dot)
+                                   (declare (ignore kw dot))
+                                   (dk-ast:make-eval :steps num
+                                                     :term te)))
    (|#print| term |.| (lambda (kw te dot)
                         (declare (ignore kw dot))
                         (dk-ast:make-print te)))
