@@ -55,7 +55,13 @@
       (list (dk-ast:make-declaration :name "the number zero"
                                      :type (nm "Nat")))
       (dk:parse "{|the number zero|}: Nat.")
-      "Moustache identifier"))
+      "Moustache identifier")
+  (is dk-ast:eq
+      (list (list (dk-ast:make-rewrite-rule :context (list (cons "n" (nm "Nat")))
+                                            :lhs (ap (ap (nm "mult") (nm "n")) (nm "zero"))
+                                            :rhs (nm "zero"))))
+      (dk:parse "[n: Nat] mult n zero --> zero.")
+      "Rewrite rule with typed context"))
 
 (define-test parse-completeness
   :parent dedukti
