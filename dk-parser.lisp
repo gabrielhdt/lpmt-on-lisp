@@ -42,17 +42,22 @@
   (entry
    ((def injective nil) id |:| term |.| (lambda (mod id c ty dot)
                                           (declare (ignore c dot))
-                                          (dk-ast:make-declaration :modifiers mod :name id :type ty)))
+                                          (dk-ast:make-declaration
+                                           :modifiers (and mod (list mod))
+                                           :name id
+                                           :type ty)))
    ((def thm injective) id |:=| term |.| (lambda (mod id ce te dot)
                                            (declare (ignore ce dot))
-                                           (dk-ast:make-definition :modifiers mod
-                                                                   :name id
-                                                                   :term te)))
+                                           (dk-ast:make-definition
+                                            :modifiers (and mod (list mod))
+                                            :name id
+                                            :term te)))
    ((def thm injective) id |:| term |:=| term |.| (lambda (mod id co ty ce te dot)
                                                     (declare (ignore co ce dot))
-                                                    (dk-ast:make-definition :modifiers mod
-                                                                            :name id
-                                                                            :term te :type ty)))
+                                                    (dk-ast:make-definition
+                                                     :modifiers (and mod (list mod))
+                                                     :name id
+                                                     :term te :type ty)))
    (rules #'identity)
    (unknown-command (lambda (uc)
                       (declare (ignore uc))
