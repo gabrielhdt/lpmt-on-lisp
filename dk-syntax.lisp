@@ -9,8 +9,8 @@
 (defstruct (check-eq (:include command)) (negative nil) left right)
 (defstruct (check-type (:include command)) (negative nil) term type)
 (defstruct (eval (:include command)) steps strat term)
-(defstruct (infer (:include command)) term)
-(defstruct (print (:include command)) term)
+(defstruct (infer (:include command) (:constructor make-infer (term))) term)
+(defstruct (print (:include command) (:constructor make-print (term))) term)
 
 (defstruct term)
 (defstruct (type (:include term)))

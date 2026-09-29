@@ -7,6 +7,34 @@
     ("thm" . thm))
   "Mapping from keywords to their token representation.")
 
+(defparameter *hash-commands*
+  '("eval" "require" "check" "checknot" "assert" "assertnot" "print")
+  "Hash commands.")
+
+(define-condition lexer-error (error)
+  ((line :initarg :line :reader lexer-error-line)
+   (column :initarg :column :reader lexer-error-column))
+  (:report (lambda (c stream)
+             (format stream "Lexer error at ~A:~A"
+                     (lexer-error-line c)
+                     (lexer-error-column c)))))
+
+(define-condition unknown-hash-command (lexer-error)
+  ((command :initarg :command :reader unknown-hash-command-command))
+  (:report (lambda (c stream)
+             (format stream "Unknown hash command #~A at ~A:~A"
+                     (unknown-hash-command-command c)
+                     (lexer-error-line c)
+                     (lexer-error-column c)))))
+
+(define-condition invalid-character (lexer-error)
+  ((character :initarg :character :reader invalid-character-character))
+  (:report (lambda (c stream)
+             (format stream "Invalid character ~A at ~A:~A"
+                     (invalid-character-character c)
+                     (lexer-error-line c)
+                     (lexer-error-column c)))))
+
 (defun whitespacep (c)
   (check-type c character)
   (case c
@@ -165,16 +193,30 @@
 (defun lex-command (lexer)
   (check-type lexer lexer)
   (let ((c (next lexer)))
-    (case c
-      (#\. (values 'unknown-command nil) )
-      (otherwise (lex-command lexer)))))
+    (cond
+      ((alpha-char-p c)
+       (vector-push-extend c (lexer-strbuf lexer))
+       (lex-command lexer))
+      ((char= #\. c)
+       (let ((cmd (prog1 (copy-array (lexer-strbuf lexer))
+                    (reset-strbuf lexer))))
+         (unless (member cmd *hash-commands* :test #'string=)
+           (error 'unknown-hash-command
+                  :command cmd
+                  :line nil
+                  :column nil))
+         (values (intern (concatenate 'string "#" cmd)) cmd)))
+      (t (error 'invalid-character
+                :character c
+                :line nil
+                :column nil)))))
 
 (defun lex-string-debug (str)
   (with-input-from-string (inp str)
-   (let* ((l (make-lexer inp))
-          (lexit (lex l)))
-     (labels ((f ()
-                (multiple-value-bind (lexeme datum) (funcall lexit)
-                  (when lexeme
-                    (cons (cons lexeme datum) (f))))))
-       (f)))))
+    (let* ((l (make-lexer inp))
+           (lexit (lex l)))
+      (labels ((f ()
+                 (multiple-value-bind (lexeme datum) (funcall lexit)
+                   (when lexeme
+                     (cons (cons lexeme datum) (f))))))
+        (f)))))
