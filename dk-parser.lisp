@@ -12,6 +12,10 @@
     def
     thm
     injective
+    |#require|
+    |#check| |#checknot|
+    |#assert| |#assertnot|
+    |#print| |#eval|
     |:=| |.| |,| |;| |:| |(| |)| |{| |}| |[| |]| -> => --> ==))
 
   (decl
@@ -59,10 +63,32 @@
                                                      :name id
                                                      :term te :type ty)))
    (rules #'identity)
-   (unknown-command (lambda (uc)
-                      (declare (ignore uc))
-                      (assert nil))))
-
+   ;; Hash commands
+   (|#require| id |.| (lambda (kw mod dot)
+                        (declare (ignore kw dot))
+                        (dk-ast:make-require mod)))
+   (|#infer| term |.| (lambda (kw te dot)
+                        (declare (ignore kw dot))
+                        (dk-ast:make-infer te)))
+   (|#print| term |.| (lambda (kw te dot)
+                        (declare (ignore kw dot))
+                        (dk-ast:make-print te)))
+   ((|#assert| |#check|) sterm |:| term |.| (lambda (kw te col ty dot)
+                                              (declare (ignore kw col dot))
+                                              (dk-ast:make-check-type :term te :type ty)))
+   ((|#assertnot| |#checknot|) sterm |:| term |.| (lambda (kw te col ty dot)
+                                                    (declare (ignore kw col dot))
+                                                    (dk-ast:make-check-type :negative t
+                                                                            :term te
+                                                                            :type ty)))
+   ((|#assert| |#check|) sterm == term |.| (lambda (kw lhs eq rhs dot)
+                                             (declare (ignore kw eq dot))
+                                             (dk-ast:make-check-eq :left lhs :right rhs)))
+   ((|#assertnot| |#checknot|) sterm == term |.| (lambda (kw lhs eq rhs dot)
+                                                   (declare (ignore kw eq dot))
+                                                   (dk-ast:make-check-eq :negative t
+                                                                         :left lhs
+                                                                         :right rhs))))
   (entries
    (entry #'list)
    (entry entries #'cons))
