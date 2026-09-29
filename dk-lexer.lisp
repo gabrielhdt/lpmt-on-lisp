@@ -128,7 +128,7 @@
                        (reset-strbuf lexer))))
             (if-let ((it (assoc str *keywords* :test #'equal)))
               ;; Be sure to use #'equal to be case sensitive
-              (values (cdr it) nil)
+              (values (cdr it) (intern (string-upcase (cdr it)) :keyword))
               (values 'id str)))))))
 
 (defun lex-moustache (lexer)
