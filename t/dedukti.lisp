@@ -23,12 +23,39 @@
       (list (dk-ast:make-declaration :modifiers (list :def)
                                      :name "plus"
                                      :type (ar (nm "Nat") (ar (nm "Nat") (nm "Nat")))))
-      (dk:parse "def plus: Nat -> Nat -> Nat."))
+      (dk:parse "def plus: Nat -> Nat -> Nat.")
+      "Define-able declaration (decl with def keyword)")
   (is dk-ast:eq
       (list (list (dk-ast:make-rewrite-rule :context (list "n")
                                             :lhs (ap (ap (nm "plus") (nm "zero")) (nm "n"))
                                             :rhs (nm "n"))))
-      (dk:parse "[ n ] plus zero n --> n.")))
+      (dk:parse "[ n ] plus zero n --> n.")
+      "Rewrite rule")
+  (is dk-ast:eq
+      (list (list (dk-ast:make-rewrite-rule :context nil
+                                            :lhs (ap (ap (nm "mult") (nm "zero"))
+                                                     (dk-ast:make-joker))
+                                            :rhs (nm "zero"))))
+      (dk:parse "[] mult zero _ --> zero.")
+      "Rewrite rule with joker")
+  (is dk-ast:eq
+      (list (dk-ast:make-definition :modifiers (list :def)
+                                    :name "one"
+                                    :type (nm "Nat")
+                                    :term (ap (nm "succ") (nm "zero"))))
+      (dk:parse "def one : Nat := succ zero.")
+      "Typed definition")
+  (is dk-ast:eq
+      (list (dk-ast:make-definition :modifiers (list :def)
+                                    :name "two"
+                                    :term (ap (nm "succ") (nm "one"))))
+      (dk:parse "def two := succ one.")
+      "Untyped definition")
+  (is dk-ast:eq
+      (list (dk-ast:make-declaration :name "the number zero"
+                                     :type (nm "Nat")))
+      (dk:parse "{|the number zero|}: Nat.")
+      "Moustache identifier"))
 
 (define-test parse-completeness
   :parent dedukti
