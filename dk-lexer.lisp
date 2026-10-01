@@ -41,6 +41,14 @@
                      (lexer-error-line c)
                      (lexer-error-column c)))))
 
+(define-condition invalid-digit (lexer-error)
+  ((character :initarg :character :reader invalid-digit-character))
+  (:report (lambda (c stream)
+             (format stream "Invalid character ~S at ~A:~A. Expected a digit."
+                     (invalid-digit-character c)
+                     (lexer-error-line c)
+                     (lexer-error-column c)))))
+
 (defun whitespacep (c)
   (check-type c character)
   (case c
@@ -73,6 +81,12 @@
 
 (defun reset-strbuf (lexer)
   (setf (fill-pointer (lexer-strbuf lexer)) 0))
+
+(defun extract-and-clear-strbuf (lexer)
+  (check-type lexer lexer)
+  "Returns a copy of the buffer of the lexer and resets it."
+  (prog1 (copy-array (lexer-strbuf lexer))
+    (reset-strbuf lexer)))
 
 (defun backtrack (lexer char)
   (assert (null (lexer-lookahead lexer))
@@ -218,7 +232,18 @@
 
 (defun lex-number (lexer)
   (check-type lexer lexer)
-  (assert nil))
+  (let ((c (next lexer)))
+    (if (digit-char-p  c)
+        (progn
+          (vector-push-extend c (lexer-strbuf lexer))
+          (lex-number lexer))
+        (let ((buf (extract-and-clear-strbuf lexer)))
+          (backtrack lexer c)
+          (handler-case (values 'number (parse-integer buf))
+            (parse-error () (error 'invalid-digit
+                                   :character c
+                                   :line nil
+                                   :column nil)))))))
 
 (defun lex-string-debug (str)
   (with-input-from-string (inp str)
