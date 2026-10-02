@@ -13,7 +13,7 @@
     thm
     number
     injective
-    |#require|
+    |#require| |#infer|
     |#check| |#checknot|
     |#assert| |#assertnot|
     |#print| |#eval|
