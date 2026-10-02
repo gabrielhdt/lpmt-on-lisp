@@ -74,10 +74,19 @@
    (|#eval| term |.| (lambda (kw te dot)
                        (declare (ignore kw dot))
                        (dk-ast:make-eval :term te)))
-   (|#eval| |[| number |]| term |.| (lambda (kw te lb num rb dot)
-                                      (declare (ignore kw dot))
+   (|#eval| |[| number |]| term |.| (lambda (kw lb num rb te dot)
+                                      (declare (ignore kw lb rb dot))
                                       (dk-ast:make-eval :steps num
                                                         :term te)))
+   (|#eval| |[| id |]| term |.| (lambda (kw lb strat rb te dot)
+                                  (declare (ignore kw lb rb dot))
+                                  (dk-ast:make-eval :strat strat
+                                                    :term te)))
+   (|#eval| |[| number |,| id |]| term |.| (lambda (kw lb num comma strat rb te dot)
+                                             (declare (ignore kw lb comma rb dot))
+                                             (dk-ast:make-eval :steps num
+                                                               :strat strat
+                                                               :term te)))
    (|#print| term |.| (lambda (kw te dot)
                         (declare (ignore kw dot))
                         (dk-ast:make-print te)))

@@ -35,8 +35,9 @@ injective double : Nat -> Nat.
 
 (; Commands ;)
 #REQUIRE FOO.
-#EVAL[N].
-#EVAL[N,STRAT].
+#EVAL[3] x => x.
+#EVAL[SNF] x => x.
+#EVAL[3, WHNF] x => x.
 #EVAL TYPE.
 #CHECK plus zero zero == zero.
 #CHECK zero : Nat.
