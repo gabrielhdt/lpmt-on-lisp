@@ -14,7 +14,8 @@
     ("CHECKNOT" . |#checknot|)
     ("ASSERT" . |#assert|)
     ("ASSERTNOT" . |#assertnot|)
-    ("PRINT" . |#print|))
+    ("PRINT" . |#print|)
+    ("INFER" . |#infer|))
   "Hash commands and their associated symbol.")
 
 (define-condition lexer-error (error)
