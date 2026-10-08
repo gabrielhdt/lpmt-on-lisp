@@ -8,7 +8,14 @@
 (defstruct (require (:include command) (:constructor make-require (module))) module)
 (defstruct (check-eq (:include command)) (negative nil) left right)
 (defstruct (check-type (:include command)) (negative nil) term type)
-(defstruct (eval (:include command)) steps strat term)
+(defstruct (eval (:include command) (:constructor make-eval%)) (steps 0) strat term)
+(defun make-eval (term &key (steps 0) strat)
+  (assert (or (null strat) (member strat (list :whnf :snf :hnf)))
+          (strat)
+          "Unknown strategy ~S"
+          strat)
+  (cl:check-type steps (integer 0))
+  (make-eval% :steps steps :strat strat :term term))
 (defstruct (infer (:include command) (:constructor make-infer (term))) term)
 (defstruct (print (:include command) (:constructor make-print (term))) term)
 
