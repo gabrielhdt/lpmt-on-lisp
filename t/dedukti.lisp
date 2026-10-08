@@ -65,7 +65,13 @@
   (is dk-ast:eq
       (list (dk-ast:make-require "foo"))
       (dk:parse "#REQUIRE foo.")
-      "Module requirement"))
+      "Module requirement")
+  (is dk-ast:eq
+      (list (dk-ast:make-eval (dk-ast:make-lambda :var "x"
+                                                  :body (nm "x"))
+                              :steps 3
+                              :strat :whnf))
+      (dk:parse "#EVAL[3, WHNF] x => x.")))
 
 (define-test parse-completeness
   :parent dedukti

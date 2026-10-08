@@ -1,5 +1,9 @@
 (in-package :lpmt-on-lisp.dk)
 
+(eval-when (:compile-toplevel :load-toplevel)
+  (defun strat-parse (s)
+    (intern (string-upcase s) "KEYWORD")))
+
 (define-parser* *entries-parser*
   (:start-symbol entries)
   (:terminals
@@ -73,20 +77,17 @@
                         (dk-ast:make-infer te)))
    (|#eval| term |.| (lambda (kw te dot)
                        (declare (ignore kw dot))
-                       (dk-ast:make-eval :term te)))
+                       (dk-ast:make-eval te)))
    (|#eval| |[| number |]| term |.| (lambda (kw lb num rb te dot)
                                       (declare (ignore kw lb rb dot))
-                                      (dk-ast:make-eval :steps num
-                                                        :term te)))
+                                      (dk-ast:make-eval te :steps num)))
    (|#eval| |[| id |]| term |.| (lambda (kw lb strat rb te dot)
                                   (declare (ignore kw lb rb dot))
-                                  (dk-ast:make-eval :strat strat
-                                                    :term te)))
+                                  (dk-ast:make-eval te :strat (strat-parse strat))))
    (|#eval| |[| number |,| id |]| term |.| (lambda (kw lb num comma strat rb te dot)
                                              (declare (ignore kw lb comma rb dot))
-                                             (dk-ast:make-eval :steps num
-                                                               :strat strat
-                                                               :term te)))
+                                             (dk-ast:make-eval te :steps num
+                                                                  :strat (strat-parse strat))))
    (|#print| term |.| (lambda (kw te dot)
                         (declare (ignore kw dot))
                         (dk-ast:make-print te)))
