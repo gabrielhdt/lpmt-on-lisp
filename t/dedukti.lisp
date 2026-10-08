@@ -67,11 +67,31 @@
       (dk:parse "#REQUIRE foo.")
       "Module requirement")
   (is dk-ast:eq
+      (list (dk-ast:make-check-eq :left (nm "x") :right (nm "y")))
+      (dk:parse "#ASSERT x == y."))
+  (is dk-ast:eq
+      (list (dk-ast:make-check-eq :negative t :left (nm "x") :right (nm "y")))
+      (dk:parse "#ASSERTNOT x == y."))
+  (is dk-ast:eq
+      (list (dk-ast:make-check-type :term (nm "x") :type (nm "Nat")))
+      (dk:parse "#ASSERT x : Nat."))
+  (is dk-ast:eq
+      (list (dk-ast:make-check-type :negative t :term (nm "x") :type (nm "Nat")))
+      (dk:parse "#ASSERTNOT x : Nat."))
+  (is dk-ast:eq
       (list (dk-ast:make-eval (dk-ast:make-lambda :var "x"
                                                   :body (nm "x"))
                               :steps 3
                               :strat :whnf))
-      (dk:parse "#EVAL[3, WHNF] x => x.")))
+      (dk:parse "#EVAL[3, WHNF] x => x."))
+  (is dk-ast:eq
+      (list (dk-ast:make-infer (dk-ast:make-lambda :var "x"
+                                                   :domain (nm "Nat")
+                                                   :body (nm "x"))))
+      (dk:parse "#INFER x : Nat => x."))
+  (is dk-ast:eq
+      (list (dk-ast:make-print (nm "zero")))
+      (dk:parse "#PRINT zero.")))
 
 (define-test parse-completeness
   :parent dedukti
