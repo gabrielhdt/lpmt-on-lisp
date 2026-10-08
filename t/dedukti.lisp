@@ -93,6 +93,8 @@
       (list (dk-ast:make-print (nm "zero")))
       (dk:parse "#PRINT zero.")))
 
+(define-test (dedukti scoping))
+
 (define-test parse-completeness
   :parent dedukti
   (finish (dk:parse *syntax-test-file*))
