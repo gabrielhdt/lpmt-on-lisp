@@ -187,7 +187,8 @@ If TE is not an application, OP is TE and ARGS is `nil'."
 ;;;
 
 (defgeneric shift (d te &optional cutoff)
-  (:documentation "D-place shift of term TE above cutoff CUTOFF."))
+  (:documentation "Increment by D the indices of free variables in
+  term TE. Don't renumber free variables whose index is lower than C."))
 
 (defmethod shift (d (m sort$) &optional c)
   (declare (ignore d c))
@@ -214,6 +215,46 @@ If TE is not an application, OP is TE and ARGS is `nil'."
 
 (defmethod shift (d (m appl) &optional (c 0))
   (make-appl (shift d (head m) c) (shift d (tail m) c)))
+
+(defgeneric abstract (te &optional depth)
+  (:documentation "Turn any symbol in TE into a bound variable that
+  references a top-most lambda."))
+
+(defmethod abstract ((te symbol) &optional (depth 0))
+  ;; The free variable case to be abstracted
+  (declare (ignore te))
+  (make-vari depth))
+
+(defmethod abstract ((te vari) &optional depth)
+  ;; Another bound variable
+  (declare (ignore depth))
+  te)
+
+(defmethod abstract ((te appl) &optional (depth 0))
+  (make-appl (abstract (head te) depth)
+             (abstract (tail te) depth)))
+
+(defmethod abstract ((te abst) &optional (depth 0))
+  (make-instance 'abst :domain (abstract (domain te) depth)
+                       :bound (bound te)
+                       :body (abstract te (1+ depth))))
+
+(defmethod abstract ((te prod) &optional (depth 0))
+  (make-instance 'prod :domain (abstract (domain te) depth)
+                       :bound (bound te)
+                       :body (abstract (body te) (1+ depth))))
+
+(defun make-abst* (domain f)
+  (let ((bound (gensym "X")))
+    (make-instance 'abst :domain domain
+                         :bound (string bound)
+                         :body (abstract (funcall f bound)))))
+
+(defun make-prod* (domain f)
+  (let ((bound (gensym "X")))
+    (make-instance 'prod :domain domain
+                         :bound (string bound)
+                         :body (abstract (funcall f bound)))))
 
 (declaim (ftype (function (vari term term) (values term &optional)) substit))
 (defun substit (v s m)
