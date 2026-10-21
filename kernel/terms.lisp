@@ -245,12 +245,16 @@ If TE is not an application, OP is TE and ARGS is `nil'."
                        :body (abstract (body te) (1+ depth))))
 
 (defun make-abst* (domain f)
+  "Higher order abstract syntax style abstraction creation. Produce
+the abstraction of the form λx:DOMAIN.(funcall F x)."
   (let ((bound (gensym "X")))
     (make-instance 'abst :domain domain
                          :bound (string bound)
                          :body (abstract (funcall f bound)))))
 
 (defun make-prod* (domain f)
+  "Higher order abstract syntax style product creation. Create a
+product of the form Πx:DOMAIN.(funcall F x)."
   (let ((bound (gensym "X")))
     (make-instance 'prod :domain domain
                          :bound (string bound)

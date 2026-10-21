@@ -35,7 +35,10 @@
                (command-p cmd)))
          cmds))
 
-(defun eq (x y)
+(defgeneric eq (x y))
+
+(defmethod eq ((x t) (y t))
   (equalp x y))
 
-;; If the AST becomes something else than a structure, use a generic function
+(defmethod eq ((x lpmt-on-lisp.terms:term) (y lpmt-on-lisp.terms:term))
+  (lpmt-on-lisp.terms:eqs x y))

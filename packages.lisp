@@ -22,7 +22,9 @@
    #:+star+ #:+box+
 
    ;; Constructors
-   #:make-name #:make-vari #:make-prod #:make-abst #:make-appl #:make-pvar
+   #:make-name #:make-vari
+   #:make-prod #:make-prod* #:make-abst #:make-abst*
+   #:make-appl #:make-pvar
 
    ;; Accessors
    #:index #:id #:module

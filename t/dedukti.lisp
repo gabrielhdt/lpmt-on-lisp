@@ -93,7 +93,17 @@
       (list (dk-ast:make-print (nm "zero")))
       (dk:parse "#PRINT zero.")))
 
-(define-test (dedukti scoping))
+(define-test (dedukti scoping)
+  (is dk-ast:eq
+      (lpmt-on-lisp.terms:make-abst* lpmt-on-lisp.terms:+star+ (lambda (x) x))
+      (dk:scope (dk:make-env) (dk-ast:make-lambda :var "x"
+                                                  :domain (dk-ast:make-type)
+                                                  :body (dk-ast:make-name "x"))))
+  (is dk-ast:eq
+      (lpmt-on-lisp.terms:make-prod* lpmt-on-lisp.terms:+star+ (lambda (x) x))
+      (dk:scope (dk:make-env) (dk-ast:make-arrow :var "x"
+                                                 :domain (dk-ast:make-type)
+                                                 :range (dk-ast:make-name "x")))))
 
 (define-test parse-completeness
   :parent dedukti
