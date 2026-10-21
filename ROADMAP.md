@@ -22,7 +22,7 @@
                 (dk-ast:make-declaration :name "Nat" :type (dk-ast:make-type)))
   ```
 - [x] Parse properly hash commands: for the moment they fail.
-- [ ] Complete the syntactic tree equality for scoped commands.
+- [x] Complete the syntactic tree equality for scoped commands.
       Indeed, EQUALP isn't suitable for scoped terms which may be
       different. The proposed alternative is to use EQUALP for
       syntactic terms and dispatch to term's syntactic equality for terms.
