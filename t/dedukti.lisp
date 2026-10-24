@@ -119,6 +119,7 @@
   :depends-on (parse-completeness)
   (let ((ast (dk:parse *syntax-test-file*))
         (env0 (dk:make-env)))
+    ;; TODO Add search path here with dk-scope:add-search-path
     (finish (dk:scope env0 ast))
     (isnt equalp env0 (dk:make-env)
           "Scoping has mutated environment ~a" env0)))

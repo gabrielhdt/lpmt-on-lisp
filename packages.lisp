@@ -179,4 +179,5 @@ forms.")
   (:export
    #:parse
    #:scope
-   #:make-env))
+   #:make-env
+   #:add-search-path))
