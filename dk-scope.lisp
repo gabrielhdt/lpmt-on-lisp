@@ -39,16 +39,22 @@
   (globals (make-global-table)))
 
 (defun add-search-path (env dir)
-  "Add a search path to the environment. If search path P is added,
-then the Dedukti file may require any other Dedukti file in P."
-  (if (uiop:directory-exists-p dir)
-      (let ((files (directory dir)))
-        (lambda (name)
-          (if-let ((f (find-if (lambda (file)
-                                 (string= (pathname-name file) name))
-                               files)))
-            (truename f)
-            (funcall (env-find-file env) name))))))
+  "The environment ENV where Dedukti files can refer to files in DIR.
+If a file is in DIR and was already present in ENV, the file in DIR
+shall be used."
+  (when (uiop:directory-exists-p dir)
+    (make-env
+     :bound (env-bound env)
+     :rw-ctx (env-rw-ctx env)
+     :globals (env-globals env)
+     :find-file
+     (let ((files (uiop:directory-files dir)))
+       (lambda (name)
+         (if-let ((f (find-if (lambda (file)
+                                (string= (pathname-name file) name))
+                              files)))
+           (truename f)
+           (funcall (env-find-file env) name)))))))
 
 (defun bind (env var)
   (make-env :bound (cons var (env-bound env))
@@ -127,7 +133,8 @@ then the Dedukti file may require any other Dedukti file in P."
     (setf (env-rw-ctx env) nil)))
 
 (defmethod scope (env (req dk-ast:require))
-  (if-let ((file (env-find-file (dk-ast:require-module req))))
+  (if-let ((file (funcall (env-find-file env)
+                          (dk-ast:require-module req))))
     (scope env (parse file))
     (error 'cant-open-file :name (dk-ast:require-module req))))
 
