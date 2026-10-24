@@ -26,5 +26,7 @@
       Indeed, EQUALP isn't suitable for scoped terms which may be
       different. The proposed alternative is to use EQUALP for
       syntactic terms and dispatch to term's syntactic equality for terms.
+- [ ] Test the add-search-path function and edit tests to add the proper search
+  path.
 - [ ] Complete the scope method.
 - [ ] Write a dispatch method that maps scoped commands to kernel calls.
