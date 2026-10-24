@@ -3,10 +3,15 @@
 (define-condition scoping-error (error)
   ())
 
-(define-condition undeclared-name  (scoping-error)
+(define-condition undeclared-name (scoping-error)
   ((name :initarg :name :reader error-name))
   (:report (lambda (condition stream)
              (format stream "Undeclared name ~s" (error-name condition)))))
+
+(define-condition cant-open-file (scoping-error)
+  ((name :initarg :name :reader cant-open-file-name))
+  (:report (lambda (condition stream)
+             (format stream "Can't open file ~s" (cant-open-file-name condition)))))
 
 (defstruct (handle
             (:constructor %make-handle (name id))
@@ -26,12 +31,28 @@
   (make-hash-table :test #'equal))
 
 (defstruct env
+  (find-file (lambda (name)
+               (declare (ignore name))
+               nil))
   (bound '())
   (rw-ctx '())
   (globals (make-global-table)))
 
+(defun add-search-path (env dir)
+  "Add a search path to the environment. If search path P is added,
+then the Dedukti file may require any other Dedukti file in P."
+  (if (uiop:directory-exists-p dir)
+      (let ((files (directory dir)))
+        (lambda (name)
+          (if-let ((f (find-if (lambda (file)
+                                 (string= (pathname-name file) name))
+                               files)))
+            (truename f)
+            (funcall (env-find-file env) name))))))
+
 (defun bind (env var)
   (make-env :bound (cons var (env-bound env))
+            :find-file (env-find-file env)
             :rw-ctx (env-rw-ctx env)
             :globals (env-globals env)))
 
@@ -106,8 +127,9 @@
     (setf (env-rw-ctx env) nil)))
 
 (defmethod scope (env (req dk-ast:require))
-  (declare (ignore env req))
-  (assert nil () ""))
+  (if-let ((file (env-find-file (dk-ast:require-module req))))
+    (scope env (parse file))
+    (error 'cant-open-file :name (dk-ast:require-module req))))
 
 (defmethod scope (env (ev dk-ast:eval))
   (declare (ignore env))
