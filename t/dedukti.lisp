@@ -12,6 +12,9 @@
 (defparameter *syntax-test-file*
   (uiop:subpathname (asdf:system-relative-pathname 'lpmt-on-lisp "examples/") "syntax.dk"))
 
+(defparameter *empty-file*
+  (uiop:subpathname (asdf:system-relative-pathname 'lpmt-on-lisp "examples/") "empty.dk"))
+
 (define-test dedukti)
 
 (define-test (dedukti parsing)
@@ -107,6 +110,7 @@
 
 (define-test parse-completeness
   :parent dedukti
+  (finish (dk:parse *empty-file*))
   (finish (dk:parse *syntax-test-file*))
   (let ((ast (dk:parse *syntax-test-file*)))
     (true (every (lambda (cmd)
@@ -118,8 +122,8 @@
 (define-test (dedukti scope-completeness)
   :depends-on (parse-completeness)
   (let ((ast (dk:parse *syntax-test-file*))
-         (env0 (dk:add-search-path (dk:make-env)
-                                   (asdf:system-relative-pathname 'lpmt-on-lisp "examples/"))))
+        (env0 (dk:add-search-path (dk:make-env)
+                                  (asdf:system-relative-pathname 'lpmt-on-lisp "examples/"))))
     ;; TODO Add search path here with dk-scope:add-search-path
     (finish (dk:scope env0 ast))
     (isnt equalp env0 (dk:make-env)

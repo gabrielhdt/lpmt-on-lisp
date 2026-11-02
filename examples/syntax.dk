@@ -34,7 +34,7 @@ injective double : Nat -> Nat.
 {|zero|} : Nat.
 
 (; Commands ;)
-#REQUIRE FOO.
+#REQUIRE empty.
 #EVAL[3] x => x.
 #EVAL[SNF] x => x.
 #EVAL[3, WHNF] x => x.
