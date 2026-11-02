@@ -140,7 +140,7 @@ shall be used."
 
 (defmethod scope (env (ev dk-ast:eval))
   (declare (ignore env))
-  (format *error-output* "EVALUATE ~a" (dk-ast:eval-term ev)))
+  (format *error-output* "~%EVALUATE ~a" (dk-ast:eval-term ev)))
 
 (defmethod scope (env (cmds list))
   (if (null cmds)
