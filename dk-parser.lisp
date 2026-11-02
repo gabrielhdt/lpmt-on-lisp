@@ -108,7 +108,7 @@
                                                                          :left lhs
                                                                          :right rhs))))
   (entries
-   (entry #'list)
+   ()
    (entry entries #'cons))
 
   (term
