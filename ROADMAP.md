@@ -30,3 +30,7 @@
   path.
 - [ ] Complete the scope method.
 - [ ] Write a dispatch method that maps scoped commands to kernel calls.
+
+## Subject reduction
+
+- [ ] Study unification based sr checking vs Knuth-Bendix based
