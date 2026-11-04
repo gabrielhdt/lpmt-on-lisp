@@ -66,6 +66,14 @@ shall be used."
 ;; structure
 (defstruct (scoped-rewrite-rule (:include dk-ast:command)) lhs rhs)
 
+(defun rw-ctx-binds (v)
+  "(RW-CTX-BINDS V) returns a predicate that contains all rewrite
+context bindings that bind the variable V."
+  (lambda (bnd)
+    (etypecase bnd
+      (string (string= v bnd))
+      (cons (string= v (car bnd))))))
+
 (defgeneric scope (env dk-ast:term))
 
 (defmethod scope (env (ty dk-ast:type))
@@ -75,7 +83,7 @@ shall be used."
 (defmethod scope (env (sym dk-ast:name))
   (if-let ((idx (position (dk-ast:name-name sym) (env-bound env) :test #'string=)))
     (lpmt-on-lisp.terms:make-vari idx)
-    (if-let ((idx (member (dk-ast:name-name sym) (env-rw-ctx env) :test #'string=)))
+    (if-let ((idx (member-if (rw-ctx-binds (dk-ast:name-name sym)) (env-rw-ctx env))))
       (lpmt-on-lisp.terms:make-pvar (intern (dk-ast:name-name sym)))
       (multiple-value-bind (h present-p) (gethash (dk-ast:name-name sym) (env-globals env))
         (declare (ignore h))
