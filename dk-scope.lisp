@@ -73,9 +73,9 @@ shall be used."
   lpmt-on-lisp.terms:+star+)
 
 (defmethod scope (env (sym dk-ast:name))
-  (if-let ((idx (position (dk-ast:name-name sym) (env-bound env))))
+  (if-let ((idx (position (dk-ast:name-name sym) (env-bound env) :test #'string=)))
     (lpmt-on-lisp.terms:make-vari idx)
-    (if-let ((idx (member (dk-ast:name-name sym) (env-rw-ctx env) :test #'equal)))
+    (if-let ((idx (member (dk-ast:name-name sym) (env-rw-ctx env) :test #'string=)))
       (lpmt-on-lisp.terms:make-pvar (intern (dk-ast:name-name sym)))
       (multiple-value-bind (h present-p) (gethash (dk-ast:name-name sym) (env-globals env))
         (declare (ignore h))
@@ -139,8 +139,33 @@ shall be used."
     (error 'cant-open-file :name (dk-ast:require-module req))))
 
 (defmethod scope (env (ev dk-ast:eval))
-  (declare (ignore env))
-  (format *error-output* "~%EVALUATE ~a" (dk-ast:eval-term ev)))
+  (let ((te (scope env (dk-ast:eval-term ev))))
+    (prog1 (dk-ast:make-eval te)
+      (format *error-output* "~%EVALUATE ~a" te))))
+
+(defmethod scope (env (ceq dk-ast:check-eq))
+  (let ((tel (scope env (dk-ast:check-eq-left ceq)))
+        (ter (scope env (dk-ast:check-eq-right ceq))))
+    (prog1 (dk-ast:make-check-eq :negative (dk-ast:check-eq-negative ceq) :left tel :right ter)
+      (format *error-output* "~%CHECK ~a == ~a" tel ter))))
+
+(defmethod scope (env (cty dk-ast:check-type))
+  (let ((te (scope env (dk-ast:check-type-term cty)))
+        (ty (scope env (dk-ast:check-type-type cty))))
+    (prog1 (dk-ast:make-check-type :negative (dk-ast:check-type-negative cty)
+                                   :term te
+                                   :type ty)
+      (format *error-output* "~%CHECK ~a : ~a" te ty))))
+
+(defmethod scope (env (inf dk-ast:infer))
+  (let ((te (scope env (dk-ast:infer-term inf))))
+    (prog1 (dk-ast:make-infer te)
+      (format *error-output* "~%INFER ~a" te))))
+
+(defmethod scope (env (pr dk-ast:print))
+  (let ((te (scope env (dk-ast:print-term pr))))
+    (prog1 (dk-ast:make-print te)
+      (format *error-output* "~%~a" (scope env (dk-ast:print-term pr))))))
 
 (defmethod scope (env (cmds list))
   (if (null cmds)
