@@ -28,7 +28,7 @@
       syntactic terms and dispatch to term's syntactic equality for terms.
 - [x] Test the add-search-path function and edit tests to add the proper search
   path.
-- [ ] Complete the scope method.
+- [x] Complete the scope method.
 - [ ] Write a dispatch method that maps scoped commands to kernel calls.
 
 ## Subject reduction
