@@ -136,7 +136,7 @@ signature and returns that signature and an imperative form (suffixed by a bang
    #:check-eq #:check-eq-p #:make-check-eq
    #:check-eq-negative #:check-eq-left #:check-eq-right
    #:check-type #:make-check-type
-   #:make-check-type-negative #:make-check-type-term #:make-check-type-type
+   #:check-type-negative #:check-type-term #:check-type-type
 
    #:infer #:infer-p #:make-infer #:infer-term
    #:print #:print-p #:make-print #:print-term

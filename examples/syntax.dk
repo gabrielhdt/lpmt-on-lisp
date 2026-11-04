@@ -38,14 +38,14 @@ injective double : Nat -> Nat.
 #EVAL[3] x => x.
 #EVAL[SNF] x => x.
 #EVAL[3, WHNF] x => x.
-#EVAL TYPE.
+#EVAL Type.
 #CHECK plus zero zero == zero.
 #CHECK zero : Nat.
 #CHECKNOT one == zero.
-#CHECKNOT zero : TYPE.
+#CHECKNOT zero : Type.
 #ASSERT zero : Nat.
 #ASSERT zero == zero.
-#ASSERTNOT zero : TYPE.
+#ASSERTNOT zero : Type.
 #ASSERTNOT zero == one.
 #INFER zero.
 #PRINT zero.
