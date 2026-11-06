@@ -176,8 +176,10 @@ signature and returns that signature and an imperative form (suffixed by a bang
 forms.")
   (:use #:cl #:alexandria #:lpmt-on-lisp.utilities)
   (:local-nicknames (:dk-ast #:lpmt-on-lisp.dk-syntax))
+  (:shadow #:compile)
   (:export
    #:parse
    #:scope
    #:make-env
-   #:add-search-path))
+   #:add-search-path
+   #:compile))

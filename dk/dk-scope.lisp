@@ -14,14 +14,15 @@
              (format stream "Can't open file ~s" (cant-open-file-name condition)))))
 
 (defstruct (handle
-            (:constructor %make-handle (name id))
+            (:constructor %make-handle (module name id))
             (:predicate handlep))
+  (module nil :type (or null string) :read-only t)
   (name "" :type string :read-only t)
   (id 0 :type (integer 0) :read-only t))
 
 (let ((counter 0))
-  (defun make-handle (name)
-    (%make-handle name (incf counter))))
+  (defun make-handle (module name)
+    (%make-handle module name (incf counter))))
 
 (defmethod print-object ((h handle) stream)
   (print-unreadable-object (h stream :type t)
@@ -34,6 +35,7 @@
   (find-file (lambda (name)
                (declare (ignore name))
                nil))
+  (module nil)
   (bound '())
   (rw-ctx '())
   (globals (make-global-table)))
@@ -45,6 +47,7 @@ shall be used."
   (when (uiop:directory-exists-p dir)
     (make-env
      :bound (env-bound env)
+     :module (env-module env)
      :rw-ctx (env-rw-ctx env)
      :globals (env-globals env)
      :find-file
@@ -59,6 +62,14 @@ shall be used."
 (defun bind (env var)
   (make-env :bound (cons var (env-bound env))
             :find-file (env-find-file env)
+            :module (env-module env)
+            :rw-ctx (env-rw-ctx env)
+            :globals (env-globals env)))
+
+(defun in-module (env mod)
+  (make-env :bound (env-bound env)
+            :find-file (env-find-file env)
+            :module mod
             :rw-ctx (env-rw-ctx env)
             :globals (env-globals env)))
 
@@ -117,14 +128,14 @@ context bindings that bind the variable V."
                                 (scope env (dk-ast:appl-operand te))))
 
 (defmethod scope (env (decl dk-ast:declaration))
-  (let ((h (make-handle (dk-ast:declaration-name decl))))
+  (let ((h (make-handle (env-module env) (dk-ast:declaration-name decl))))
     (prog1 (dk-ast:make-declaration :modifiers (dk-ast:declaration-modifiers decl)
                                 :name h
                                 :type (scope env (dk-ast:declaration-type decl)))
       (setf (gethash (dk-ast:declaration-name decl) (env-globals env)) h))))
 
 (defmethod scope (env (defn dk-ast:definition))
-  (let ((h (make-handle (dk-ast:definition-name defn))))
+  (let ((h (make-handle (env-module env) (dk-ast:definition-name defn))))
     (prog1 (dk-ast:make-definition :modifiers (dk-ast:definition-modifiers defn)
                                :name h
                                :type (scope env (dk-ast:definition-type defn))
@@ -143,7 +154,7 @@ context bindings that bind the variable V."
 (defmethod scope (env (req dk-ast:require))
   (if-let ((file (funcall (env-find-file env)
                           (dk-ast:require-module req))))
-    (scope env (parse file))
+    (scope (in-module env (dk-ast:require-module req)) (parse file))
     (error 'cant-open-file :name (dk-ast:require-module req))))
 
 (defmethod scope (env (ev dk-ast:eval))

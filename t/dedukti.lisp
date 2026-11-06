@@ -128,3 +128,12 @@
     (finish (dk:scope env0 ast))
     (isnt equalp env0 (dk:make-env)
           "Scoping has mutated environment ~a" env0)))
+
+(define-test (dedukti compile-completeness)
+  :depends-on (scope-completeness)
+  (let* ((ast (dk:parse *syntax-test-file*))
+         (env0 (dk:add-search-path (dk:make-env)
+                                   (asdf:system-relative-pathname 'lpmt-on-lisp "examples/")))
+         (ast-scoped (dk:scope env0 ast))
+         (sign (lpmt-on-lisp.signature:make-signature 'syntax)))
+    (finish (dk:compile sign ast-scoped))))
