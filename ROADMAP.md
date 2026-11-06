@@ -29,7 +29,9 @@
 - [x] Test the add-search-path function and edit tests to add the proper search
   path.
 - [x] Complete the scope method.
-- [ ] Write a dispatch method that maps scoped commands to kernel calls.
+- [ ] Write a dispatch method that maps scoped commands to kernel calls, without module management
+- [ ] Finish module management in the whole codebase
+- [ ] Link Dedukti module management with the kernel
 
 ## Subject reduction
 
