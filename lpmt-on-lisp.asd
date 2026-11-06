@@ -24,10 +24,12 @@ Lisp"
     :components ((:file "scope")
                  (:file "commands" :depends-on ("scope"))
                  (:file "printing")))
-   (:file "dk-syntax" :depends-on ("packages"))
-   (:file "dk-lexer" :depends-on ("packages" "kernel" "lui"))
-   (:file "dk-parser" :depends-on ("dk-lexer" "packages" "kernel" "lui" "yacc-ext"))
-   (:file "dk-scope" :depends-on ("kernel" "dk-syntax"))))
+   (:module "dk"
+    :depends-on ("yacc-ext" "packages" "kernel")
+    :components ((:file "dk-syntax")
+                 (:file "dk-lexer")
+                 (:file "dk-parser" :depends-on ("dk-lexer"))
+                 (:file "dk-scope" :depends-on ("dk-syntax"))))))
 
 (defsystem "lpmt-on-lisp/test"
   :depends-on ("lpmt-on-lisp" "parachute")
