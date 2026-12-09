@@ -16,6 +16,11 @@
   (:documentation "Pattern variable. ID may be `nil' if the term it filters can
 be forgotten."))
 
+(defmethod print-object ((v pvar) stream)
+  (print-unreadable-object (v stream)
+    (princ #\? stream)
+    (princ (id v) stream)))
+
 (defclass term (pattern) ()
   (:documentation "The class of all terms. They are patterns without pattern
 variables."))
@@ -34,15 +39,32 @@ variables."))
   ((index :type integer :accessor index :initarg :index :initform 0))
   (:documentation "Bound variables (represented as de Bruijn indexes"))
 
-(defclass name (term atomos)
-  ((module :type symbol :accessor module :initarg :module)
-   (id :type symbol :accessor id :initarg :id))
-  (:documentation "A name (a constant or definition typically)."))
+(defclass funid (term atomos)
+  ((module :type symbol :reader module :initarg :module)
+   (id :type symbol :reader id :initarg :id)
+   (stamp :type symbol :initform (gensym "FUNID-STAMP-")))
+  ;; When we serialise signatures, we may have to use integers instead
+  ;; of symbols for stamps
+  (:documentation "The identifier of a function."))
+
+(declaim (ftype (function (funid funid) t) funid=))
+(defun funid= (f g)
+  (eq (slot-value f 'stamp) (slot-value g 'stamp)))
+
+(defmethod print-object ((f funid) s)
+  (print-unreadable-object (f s)
+    (with-slots ((m module) (i id)) f
+      (format s "~a.~a" m i))))
 
 (defclass appl (term)
   ((head :type pattern :initarg :head :accessor head)
    (tail :type pattern :initarg :tail :accessor tail))
   (:documentation "Application of two terms."))
+
+(defmethod print-object ((te appl) stream)
+  (print-unreadable-object (te stream)
+    (with-slots (head tail) te
+      (format stream "~a ~a" head tail))))
 
 (defclass binder (term)
   ((bound :type string :initarg :bound :accessor bound
@@ -82,8 +104,8 @@ variables."))
 (defun varip (thing)
   (typep thing 'vari))
 
-(defun namep (thing)
-  (typep thing 'name))
+(defun funidp (thing)
+  (typep thing 'funid))
 
 (defun binderp (thing)
   (typep thing 'binder))
@@ -108,8 +130,8 @@ variables."))
   (assert (<= 0 index))
   (make-instance 'vari :index index))
 
-(defun make-name (id &optional mod)
-  (make-instance 'name :module mod :id id))
+(defun make-funid (mod id)
+  (make-instance 'funid :id id :module mod))
 
 (declaim (ftype (function (pattern pattern &rest t) (values pattern &optional)) make-appl))
 (defun make-appl (op arg &rest arguments)
@@ -159,9 +181,8 @@ If TE is not an application, OP is TE and ARGS is `nil'."
 (defmethod eqs ((x vari) (y vari))
   (= (index x) (index y)))
 
-(defmethod eqs ((x name) (y name))
-  (and (eql (id x) (id y))
-       (eql (module x) (module y))))
+(defmethod eqs ((x funid) (y funid))
+  (funid= x y))
 
 (defmethod eqs ((x pvar) (y pvar))
   (eql (id x) (id y)))
@@ -194,7 +215,7 @@ If TE is not an application, OP is TE and ARGS is `nil'."
   (declare (ignore d c))
   m)
 
-(defmethod shift (d (m name) &optional c)
+(defmethod shift (d (m funid) &optional c)
   (declare (ignore d c))
   m)
 
@@ -205,60 +226,69 @@ If TE is not an application, OP is TE and ARGS is `nil'."
 
 (defmethod shift (d (m prod) &optional (c 0))
   (make-prod (bound m)
-             (shift d (domain m) c)
+             (and (domain m) (shift d (domain m) c))
              (shift d (body m) (1+ c))))
 
 (defmethod shift (d (m abst) &optional (c 0))
   (make-abst (bound m)
-             (shift d (domain m) c)
+             (and (domain m) (shift d (domain m) c))
              (shift d (body m) (1+ c))))
 
 (defmethod shift (d (m appl) &optional (c 0))
   (make-appl (shift d (head m) c) (shift d (tail m) c)))
 
-(defgeneric abstract (te &optional depth)
+(defclass hole (pattern)
+  ((stamp :type symbol :initarg :stamp :reader stamp))
+  (:documentation "A hole to be abstracted. It should only appear to
+  create binders conveniently, in terms below a call to `abstract'. It
+  may be generalised to represent all free variables."))
+
+(defun make-hole ()
+  (make-instance 'hole :stamp (gensym "HOLE")))
+
+(defgeneric abstract (hole te &optional depth)
   (:documentation "Turn any symbol in TE into a bound variable that
   references a top-most lambda."))
 
-(defmethod abstract ((te symbol) &optional (depth 0))
-  ;; The free variable case to be abstracted
-  (declare (ignore te))
-  (make-vari depth))
+(defmethod abstract ((me hole) (te hole) &optional (depth 0))
+  ;; The hole to be abstracted
+  (if (eq (stamp me) (stamp te))
+      (make-vari depth)
+      te))
 
-(defmethod abstract ((te vari) &optional depth)
-  ;; Another bound variable
-  (declare (ignore depth))
+(defmethod abstract ((me hole) (te atomos) &optional depth)
+  (declare (ignore me depth))
   te)
 
-(defmethod abstract ((te appl) &optional (depth 0))
-  (make-appl (abstract (head te) depth)
-             (abstract (tail te) depth)))
+(defmethod abstract ((me hole) (te appl) &optional (depth 0))
+  (make-appl (abstract me (head te) depth)
+             (abstract me (tail te) depth)))
 
-(defmethod abstract ((te abst) &optional (depth 0))
-  (make-instance 'abst :domain (abstract (domain te) depth)
+(defmethod abstract ((me hole) (te abst) &optional (depth 0))
+  (make-instance 'abst :domain (and (domain te) (abstract me (domain te) depth))
                        :bound (bound te)
-                       :body (abstract te (1+ depth))))
+                       :body (abstract me (body te) (1+ depth))))
 
-(defmethod abstract ((te prod) &optional (depth 0))
-  (make-instance 'prod :domain (abstract (domain te) depth)
+(defmethod abstract ((me hole) (te prod) &optional (depth 0))
+  (make-instance 'prod :domain (and (domain te) (abstract me (domain te) depth))
                        :bound (bound te)
-                       :body (abstract (body te) (1+ depth))))
+                       :body (abstract me (body te) (1+ depth))))
 
 (defun make-abst* (domain f)
   "Higher order abstract syntax style abstraction creation. Produce
 the abstraction of the form λx:DOMAIN.(funcall F x)."
-  (let ((bound (gensym "X")))
+  (let ((hole (make-hole)))
     (make-instance 'abst :domain domain
-                         :bound (string bound)
-                         :body (abstract (funcall f bound)))))
+                         :bound (string (stamp hole))
+                         :body (abstract hole (funcall f hole)))))
 
 (defun make-prod* (domain f)
   "Higher order abstract syntax style product creation. Create a
 product of the form Πx:DOMAIN.(funcall F x)."
-  (let ((bound (gensym "X")))
+  (let ((hole (make-hole)))
     (make-instance 'prod :domain domain
-                         :bound (string bound)
-                         :body (abstract (funcall f bound)))))
+                         :bound (string (stamp hole))
+                         :body (abstract hole (funcall f hole)))))
 
 (declaim (ftype (function (vari term term) (values term &optional)) substit))
 (defun substit (v s m)
@@ -273,7 +303,7 @@ noted m[s/v]."))
   (declare (ignore v s))
   m)
 
-(defmethod substit* (v s (m name))
+(defmethod substit* (v s (m funid))
   (declare (ignore v s))
   m)
 
@@ -282,12 +312,12 @@ noted m[s/v]."))
 
 (defmethod substit* (v s (m prod))
   (make-prod (bound m)
-             (substit* v s (domain m))
+             (and (domain m) (substit* v s (domain m)))
              (substit* (1+ v) (shift 1 s) (body m))))
 
 (defmethod substit* (v s (m abst))
   (make-abst (bound m)
-             (substit* v s (domain m))
+             (and (domain m) (substit* v s (domain m)))
              (substit* (1+ v) (shift 1 s) (body m))))
 
 (defmethod substit* (v s (m appl))

@@ -106,7 +106,7 @@ condition of type `typing-error'."))
   ;; Draw the typechecking tree and you'll understand
   (shift (1+ (index te)) (nth (index te) ctx)))
 
-(defmethod infer (sig ctx (te name))
+(defmethod infer (sig ctx (te funid))
   (sig:find-name sig te))
 
 (defmethod infer (sig ctx (te abst))

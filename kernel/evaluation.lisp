@@ -2,7 +2,7 @@
 
 (declaim (optimize (speed 0) (space 0) (debug 3)))
 
-(export '(match1 eq-modulo whnf snf))
+(export '(match1 eq-modulo beta whnf snf))
 
 ;;; Matching
 
@@ -82,6 +82,11 @@ Otherwise, `return `nil' and `nil'."
                     (values nil nil))
               (match-stk sig (cdr rules) stk)))))))
 
+(declaim (ftype (function (abst pattern) pattern) beta))
+(defun beta (abst by)
+  "β reduction: (λ.t)v → [v/0]t where ABST is λ.t and BY is v."
+  (shift -1 (substit (make-vari 0) (shift 1 by) (body abst))))
+
 (defgeneric whnf (sig m &optional stk)
   (:documentation "Weak head normal form of term M applied to stack STK in
 signature SIG."))
@@ -93,17 +98,15 @@ signature SIG."))
 (defmethod whnf (sig (m abst) &optional stk)
   (if (endp stk)
       (call-next-method)
-      (whnf sig
-            (shift -1 (substit (make-vari 0) (shift 1 (car stk)) (body m)))
-            (cdr stk))))
+      (whnf sig (beta m (car stk)) (cdr stk))))
 
-(defmethod whnf (sig (m name) &optional stk)
-  (multiple-value-bind (type defn) (find-name sig m)
+(defmethod whnf (sig (f funid) &optional stk)
+  (multiple-value-bind (type defn) (find-name sig f)
     (declare (ignore type))
     (acond
       (defn (whnf sig it stk))
       (t
-       (let ((rules (sig:fetch-rules sig m)))
+       (let ((rules (sig:fetch-rules sig f)))
          (multiple-value-bind (reduct rem-stk) (match-stk sig rules stk)
            (if reduct
                (whnf sig reduct rem-stk)

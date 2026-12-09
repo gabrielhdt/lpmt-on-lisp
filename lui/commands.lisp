@@ -1,11 +1,8 @@
 (in-package :lpmt-on-lisp)
 
-(defparameter *signature* (sig:make-signature 'default)
-  "A default global signature holding decarations.")
-
 (defun reset ()
   "Reset the signature to its initial state."
-  (setf *signature* (sig:make-signature 'default)))
+  (setf (env-signature *env*) (sig:make-signature 'default)))
 
 (defmacro with-handle-typing-errors (&body body)
   "Execute BODY but pretty prints typing errors."
@@ -32,58 +29,76 @@ but it has type \"~a\""
                     (prod-expected-from c) (prod-expected-got c)))))
      ,@body))
 
-(defmacro defaxiom (sym pty &optional (sig *signature*))
+(declaim (ftype (function (symbol (or atom list) env) env) declare-axiom))
+(defun declare-axiom (sym pty env)
   "Define symbol SYM as a new axiom of type PTY in signature SIG (or
 `*signature*' if not given)."
-  (let ((ty (gensym))
-        (dty (scope pty)))
-    `(let ((,ty (infer ,sig nil ,dty)))
-       (if (or (boxp ,ty) (starp ,ty))
-           (sig:add-name ,sig ',sym ,dty)))))
+  (let* ((dty (parse env pty))
+         (ty (infer (env-signature env) nil dty)))
+    (if (or (boxp ty) (starp ty))
+        (let ((f (env-register env sym)))
+          (%make-env :signature (sig:add-fun (env-signature env) f dty)
+                     :globals (env-globals env))))))
 
-(defmacro defaxiom!  (sym pty &optional (sig '*signature*))
-  "Same as `defaxiom' but updates SIG imperatively."
-  `(setf ,sig (defaxiom ,sym ,pty ,sig)))
+(defmacro decaxiom! (sym pty &optional (env '*env*))
+  "Same as `decaxiom' but updates SIG imperatively."
+  `(setf ,env (declare-axiom ',sym ',pty ,env)))
 
-(defmacro defsym (sym pte &optional pty (sig '*signature*))
+(defmacro decaxiom (sym pty &optional (env '*env*))
+  `(declare-axiom ',sym ',pty ,env))
+
+(defun define-symbol (sym pte &optional pty (env *env*))
   "Declare symbol SYM as term PTE of type PTY in signature SIG (or `*signature*'
 if not given). If the type PTY is not given, it is inferred."
-  (let ((te (scope pte))
-        (ty (if pty (scope pty))))
-    `(if ,ty
-         (progn
-          (typecheck ,sig nil ,te ,ty)
-          (sig:add-name ,sig ',sym ,ty ,te))
-         (if-let (ty (infer ,sig nil ,te))
-           (if (infer-sort ,sig nil ty)
-               (sig:add-name ,sig ',sym ty ,te))))))
+  (let ((te (parse env pte))
+        (ty (when pty
+              (parse env pty)))
+        (f (make-funid (env-name env) sym)))
+    (if ty
+        (progn
+          (typecheck (env-signature env) nil te ty)
+          (%make-env :signature (sig:add-fun (env-signature env) f ty te)
+                     :globals (env-globals env)))
+        (if-let (ty (infer (env-signature env) nil te))
+          (when (infer-sort (env-signature env) nil ty)
+            (%make-env :signature (sig:add-fun (env-signature env) f ty te)
+                       :globals (env-globals env)))))))
 
-(defmacro defsym! (sym pte &optional pty (sig '*signature*))
+(defmacro defsym (sym pte &optional pty (env '*env*))
+  `(define-symbol ',sym ',pte ',pty ,env))
+
+(defmacro defsym! (sym pte &optional pty (env '*env*))
   "Same as `defsym' but updates SIG imperatively."
-  `(setf ,sig (defsym ,sym ,pte ,pty ,sig)))
+  `(setf ,env (define-symbol ',sym ',pte ',pty ,env)))
 
-(defmacro defrule (plhs prhs &optional (sig '*signature*))
+(defun declare-rule (plhs prhs &optional (env *env*))
   "Declare a new rewite rule with left-hand side PLHS and right-hand side PRHS
 in signature SIG (or `*signature*' if not given)."
-  (let* ((lhs (scope plhs))
-         (rhs (scope prhs)))
-    `(sig:add-rule ,sig ,lhs ,rhs)))
+  (let* ((lhs (parse env plhs))
+         (rhs (parse env prhs)))
+    (%make-env :signature (sig:add-rule (env-signature env) lhs rhs)
+               :globals (env-globals env))))
 
-(defmacro defrule! (plhs prhs &optional (sig '*signature*))
+(defmacro decrule (plhs prhs &optional (env '*env))
+  `(declare-rule ',plhs ',prhs ,env))
+
+(defmacro decrule! (plhs prhs &optional (env '*env*))
   "Same as `defrule' but updates SIG imperatively."
-  `(setf ,sig (defrule ,plhs ,prhs ,sig)))
+  `(setf ,env (declare-rule ',plhs ',prhs ,env)))
 
-(defmacro defrules ((&optional (sig '*signature*)) &body rules)
+(defmacro decrules ((&optional (env '*env*)) &body rules)
   "Define a bunch of rules RULES in signature SIG (defaults to `*signature*'.
 Rules are added sequentially to the signature."
   (if (null rules)
-      sig
+      env
       (let ((r1 (car rules))
-            (sig* (gensym)))
-        `(let ((,sig* (defrule ,(car r1) ,(cadr r1) ,sig)))
-           (defrules (,sig*) ,(cdr rules))))))
+            (env* (gensym)))
+        `(let ((,env* (decrule ,(car r1) ,(cadr r1) ,env)))
+           (decrules (,env*) ,(cdr rules))))))
 
-(defmacro defrules! ((&optional (sig '*signature*)) &body rules)
+(defmacro decrules! ((&optional (env '*env*)) &body rules)
   "Define a bunch of rules RULES in signature SIG (defaults to `*signature*'."
   `(progn
-     ,@(mapcar (lambda (r) `(defrule! ,(car r) ,(cadr r) ,sig)) rules)))
+     ,@(mapcar (lambda (r)
+                 `(decrule! ,(car r) ,(cadr r) ,env))
+               rules)))

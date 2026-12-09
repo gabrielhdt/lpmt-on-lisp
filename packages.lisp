@@ -10,19 +10,19 @@
   (:export
    ;; Types
    #:pattern #:pvar
-   #:term #:atomos #:sort$ #:vari #:name #:prod #:abst #:appl
+   #:term #:atomos #:sort$ #:vari #:funid #:prod #:abst #:appl
 
    ;; Recognisers
    #:pvarp #:termp
    #:boxp #:starp #:sortp
    #:prodp #:abstp #:applp
-   #:atomosp #:varip #:namep
+   #:atomosp #:varip #:funidp
 
    ;; Sorts
    #:+star+ #:+box+
 
    ;; Constructors
-   #:make-name #:make-vari
+   #:make-funid #:make-vari
    #:make-prod #:make-prod* #:make-abst #:make-abst*
    #:make-appl #:make-pvar
 
@@ -33,7 +33,7 @@
    #:destructuring-appl
 
    ;; Functions
-   #:eqs #:shift #:substit
+   #:funid= #:eqs #:shift #:substit
    #:pvars-in))
 
 (defpackage :lpmt-on-lisp.signature
@@ -44,9 +44,10 @@ contain types and rewrite rules.")
    #:signature #:signature-p #:make-signature #:signature-name
    #:import-sig
    #:find-name #:fetch-rules
-   #:add-name #:add-rule
+   #:add-fun #:add-rule
    #:rhs #:lhs
-   #:apply-substit-rhs #:rw-substit #:rw-substit-p))
+   #:apply-substit-rhs #:rw-substit #:rw-substit-p
+   #:*dummy*))
 
 (defpackage :lpmt-on-lisp.evaluation
   (:documentation "Reduction using beta and user supplied rewrite rules.")
@@ -87,10 +88,12 @@ signature and returns that signature and an imperative form (suffixed by a bang
 `!')  which replaces the signature.")
   (:export
    #:*signature* #:reset
-   #:defaxiom #:defaxiom!
+   #:decaxiom #:decaxiom!
    #:defsym #:defsym!
-   #:defrule #:defrule!
-   #:defrules #:defrules!)
+   #:decrule #:decrule!
+   #:decrules #:decrules!
+   #:parse
+   #:*env*)
   (:local-nicknames
    (:sig #:lpmt-on-lisp.signature))
   (:use #:cl #:lpmt-on-lisp.utilities #:lpmt-on-lisp.terms #:lpmt-on-lisp.typing))
