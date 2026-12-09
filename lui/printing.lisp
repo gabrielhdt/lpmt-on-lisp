@@ -8,26 +8,15 @@
 
 (defmethod print-object ((te prod) stream)
   (let ((*ctx* (cons (bound te) *ctx*)))
-    (format stream "(-> ((~a ~a)) ~a)"
+    (format stream "(pi ((~a ~a)) ~a)"
             (bound te) (domain te) (body te))))
 
 (defmethod print-object ((te abst) stream)
   (let ((*ctx* (cons (bound te) *ctx*)))
-    (format stream "(=> ((~a ~a)) ~a)"
+    (format stream "(lamb ((~a ~a)) ~a)"
             (bound te) (domain te) (body te))))
-
-(defmethod print-object ((te appl) stream)
-  (destructuring-appl (op args) te
-   (format stream "(~a ~{~a~^ ~})" op args)))
 
 (defmethod print-object ((te vari) stream)
   (if-let ((bv (nth (index te) *ctx*)))
     (princ bv stream)
     (princ (index te) stream)))
-
-(defmethod print-object ((te pvar) stream)
-  (princ #\? stream)
-  (princ (id te) stream))
-
-(defmethod print-object ((te name) stream)
-  (princ (id te) stream))

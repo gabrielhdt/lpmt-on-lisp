@@ -10,84 +10,91 @@ symbol prefixed by a question mark ?."
   (when (symbolp thing)
     (eql (symbol-name thing) "_")))
 
-(declaim (ftype (function ((or atom list) &optional list) *) scope))
-(defun scope (exp &optional vars)
+(defstruct (env (:constructor %make-env))
+  (signature sig:*dummy* :type sig:signature)
+  (globals (make-hash-table :test 'equal))
+  (bound '()))
+
+(defun make-env (name)
+  (%make-env :signature (sig:make-signature name)))
+
+(defparameter *env* (make-env 'default))
+
+(declaim (ftype (function (env atom) env) bind))
+(defun bind (env var)
+  (%make-env :signature (env-signature env)
+             :globals (env-globals env)
+             :bound (cons var (env-bound env))))
+
+(declaim (ftype (function (env) symbol) env-name))
+(defun env-name (env)
+  (sig:signature-name (env-signature env)))
+
+(declaim (ftype (function (env t &optional t) t) env-register))
+(defun env-register (env ident &optional module)
+  (let* ((mod (or module (env-name env)))
+         (f (make-funid mod ident)))
+    (setf (gethash (cons mod ident) (env-globals env)) f)))
+
+(defun env-find (env ident &optional module)
+  (let ((module (or module (env-name env))))
+    (gethash (cons module ident) (env-globals env))))
+
+(declaim (ftype (function (env (or atom list)) lpmt-on-lisp.terms:term) parse))
+(defun parse (env exp)
   "Transform a lisp expression EXP into another expression that
 evaluates to a term or pattern as defined in the kernel. Writing S for symbols
 E for lisp expressions and * for a list, the grammar of acceptable lisp
 expressions E is
 
 E ::= S
-    | (-> ((S E)*) E) | (-> (S E) E)
-    | (=> ((S E)*) E) | (=> (S E) E)
+    | (pi ((S E)*) E)
+    | (lamb ((S E)*) E)
     | (E E*)
 
 and the semantics are
 - if E is S, it is a bound variable if S is in argument VARS, otherwise it is a
   name
-- if E is (-> ((S E1)) E2), it is a product binding variable S of type E1 in E2
-- if E is (-> (S E1) E2), it is the same as (-> ((S E1)) E2)
-- if E is (=> ((S E1)) E2), it is a lambda abstraction binding variable S of type
+- if E is (pi ((S E1)) E2), it is a product binding variable S of type E1 in E2
+- if E is (lamb ((S E1)) E2), it is a lambda abstraction binding variable S of type
   E1 in E2,
-- if E is (=> (S E1) E2), it is the same as (=> ((S E1)) E2)
 - if E is (F U*), it is the application of F to arguments U*."
-  (acond
-   ((eql exp :box) (error "[box] cannot be used in the syntax."))
-   ((or (eql exp :star) (eql exp :*)) '+star+)
-   ((and (symbolp exp) (position exp vars))
-    `(make-vari ,it))
-   ((pvarsymp exp)
-    `(make-pvar ',exp))
-   ((wildcardp exp)
-    `(make-pvar))
-   ((symbolp exp)
-    `(make-name ',exp))
-   ((and (listp exp) (triplep exp) (symbolp (car exp))
-         (equalp (symbol-name (car exp)) "->"))
-    (destructuring-bind (l bindings range) exp
-      (declare (ignore l))
-      (labels ((scope* (bds vars)
-                 (if (null bds)
-                     (scope range vars)
-                     (destructuring-bind ((var dom) &rest rest) bds
-                       `(make-prod
-                         ,(symbol-name var)
-                         ,(scope dom vars)
-                         ,(scope* rest (cons var vars)))))))
-        (cond
-          ((null bindings)
-           (error "A product [->] must have at least one binding. ~
-The given product ~a has none." exp))
-          ((listp (car bindings))
-           (scope* bindings vars))
-          ((symbolp (car bindings))
-           (scope* (list bindings) vars))))))
-   ((and (listp exp) (triplep exp) (symbolp (car exp))
-         (equalp (symbol-name (car exp)) "=>"))
-    (destructuring-bind (l bindings body) exp
-      (declare (ignore l))
-      (labels ((scope* (bds vars)
-                 (if (null bds)
-                     (scope body vars)
-                     (destructuring-bind ((var dom) &rest rest) bds
-                       `(make-abst
-                         ,(symbol-name var)
-                         ,(scope dom vars)
-                         ,(scope* rest (cons var vars)))))))
-        (cond
-          ((null bindings)
-           (error "Abstractions [=>] must have at least one binding. ~
-The abstraction ~a has none." exp))
-          ((listp (car bindings))
-           (scope* bindings vars))
-          ((symbolp (car bindings))
-           (scope* (list bindings) vars))))))
-   ((and (consp exp) (not (singlep exp)))
-    `(make-appl ,(scope (car exp) vars)
-                ,@(mapcar (lambda (e) (scope e vars)) (cdr exp))))
-   (t (error "Could not scope expression \"~a\"" exp))))
+  (typecase exp
+    (symbol
+     (case exp
+       (:box (error "[box] can't be used in the syntax"))
+       ((:star :*) +star+)
+       (t (acond
+           ((position exp (env-bound env)) (make-vari it))
+           ((pvarsymp exp) (make-pvar exp))
+           ((wildcardp exp) (make-pvar))
+           (t (multiple-value-bind (funid ok) (env-find env exp)
+                (if ok
+                    funid
+                    (error "Can't find function identifier ~s" exp))))))))
+    (cons
+     (case (car exp)
+       (lamb (destructuring-bind (bindings body) (cdr exp)
+               (parse-binder #'make-abst env bindings body)))
+       (pi (destructuring-bind (bindings body) (cdr exp)
+             (parse-binder #'make-prod env bindings body)))
+       (t (parse-application env exp))))
+    (t (error "Ill formed term expression ~a" exp))))
 
-(set-dispatch-macro-character #\# #\%
-  (lambda (stream c1 c2)
-    (declare (ignore c1 c2))
-    (scope (read stream t nil t))))
+(defun parse-binder (cons env bindings body)
+  (if (null bindings)
+      (parse env body)
+      (let ((bd (car bindings)))
+        (typecase bd
+          (symbol (funcall cons (symbol-name bd) nil (parse (bind env bd) body)))
+          (cons (destructuring-bind (var ty) bd
+                  (funcall cons
+                           (symbol-name var)
+                           (parse env ty)
+                           (parse-binder cons (bind env var) (cdr bindings) body))))
+          (t (error "Ill-formed bindings ~a" bindings))))))
+
+(defun parse-application (env exp)
+  (apply #'make-appl
+         (parse env (car exp))
+         (mapcar (lambda (e) (parse env e)) (cdr exp))))

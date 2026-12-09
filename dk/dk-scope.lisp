@@ -13,21 +13,6 @@
   (:report (lambda (condition stream)
              (format stream "Can't open file ~s" (cant-open-file-name condition)))))
 
-(defstruct (handle
-            (:constructor %make-handle (module name id))
-            (:predicate handlep))
-  (module nil :type (or null string) :read-only t)
-  (name "" :type string :read-only t)
-  (id 0 :type (integer 0) :read-only t))
-
-(let ((counter 0))
-  (defun make-handle (module name)
-    (%make-handle module name (incf counter))))
-
-(defmethod print-object ((h handle) stream)
-  (print-unreadable-object (h stream :type t)
-    (format stream "~A/~D" (handle-name h) (handle-id h))))
-
 (defun make-global-table ()
   (make-hash-table :test #'equal))
 
@@ -96,11 +81,9 @@ context bindings that bind the variable V."
     (lpmt-on-lisp.terms:make-vari idx)
     (if-let ((idx (member-if (rw-ctx-binds (dk-ast:name-name sym)) (env-rw-ctx env))))
       (lpmt-on-lisp.terms:make-pvar (intern (dk-ast:name-name sym)))
-      (multiple-value-bind (h present-p) (gethash (dk-ast:name-name sym) (env-globals env))
-        (declare (ignore h))
+      (multiple-value-bind (f present-p) (gethash (dk-ast:name-name sym) (env-globals env))
         (if present-p
-            ;; TODO edit term symbols to be more efficient
-            (lpmt-on-lisp.terms:make-name (dk-ast:name-name sym))
+            f
             (error 'undeclared-name :name (dk-ast:name-name sym)))))))
 
 (defmethod scope (env (te dk-ast:wrapped))
@@ -128,19 +111,20 @@ context bindings that bind the variable V."
                                 (scope env (dk-ast:appl-operand te))))
 
 (defmethod scope (env (decl dk-ast:declaration))
-  (let ((h (make-handle (env-module env) (dk-ast:declaration-name decl))))
+  (let ((f (lpmt-on-lisp.terms:make-funid (env-module env)
+                                          (dk-ast:declaration-name decl))))
     (prog1 (dk-ast:make-declaration :modifiers (dk-ast:declaration-modifiers decl)
-                                :name h
+                                :name f
                                 :type (scope env (dk-ast:declaration-type decl)))
-      (setf (gethash (dk-ast:declaration-name decl) (env-globals env)) h))))
+      (setf (gethash (dk-ast:declaration-name decl) (env-globals env)) f))))
 
 (defmethod scope (env (defn dk-ast:definition))
-  (let ((h (make-handle (env-module env) (dk-ast:definition-name defn))))
+  (let ((f (lpmt-on-lisp.terms:make-funid (env-module env) (dk-ast:definition-name defn))))
     (prog1 (dk-ast:make-definition :modifiers (dk-ast:definition-modifiers defn)
-                               :name h
+                               :name f
                                :type (scope env (dk-ast:definition-type defn))
                                :term (scope env (dk-ast:definition-term defn)))
-      (setf (gethash (dk-ast:definition-name defn) (env-globals env)) h))))
+      (setf (gethash (dk-ast:definition-name defn) (env-globals env)) f))))
 
 (defmethod scope (env (rwr dk-ast:rewrite-rule))
   (assert (null (env-rw-ctx env)))

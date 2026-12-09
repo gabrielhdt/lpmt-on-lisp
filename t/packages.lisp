@@ -3,6 +3,7 @@
 (defpackage :scope/test
   (:use
    #:cl
+   #:lpmt-on-lisp
    #:lpmt-on-lisp.utilities
    #:lpmt-on-lisp.terms)
   (:import-from #:parachute #:is #:isnt #:true #:finish #:fail))
