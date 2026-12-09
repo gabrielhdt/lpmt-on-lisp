@@ -40,6 +40,12 @@ symbol prefixed by a question mark ?."
   (let ((module (or module (env-name env))))
     (gethash (cons module ident) (env-globals env))))
 
+(declaim (ftype (function ((or list symbol) string) t) binder-keyword-p))
+(defun binder-keyword-p (sexp name)
+  "Is SEXP a keyword for a binder whose name is NAME?"
+  (and (symbolp sexp)
+       (string= (symbol-name sexp) name)))
+
 (declaim (ftype (function (env (or atom list)) lpmt-on-lisp.terms:term) parse))
 (defun parse (env exp)
   "Transform a lisp expression EXP into another expression that
@@ -47,12 +53,13 @@ evaluates to a term or pattern as defined in the kernel. Writing S for symbols
 E for lisp expressions and * for a list, the grammar of acceptable lisp
 expressions E is
 
-E ::= S
+E ::= S | \"*\"
     | (pi ((S E)*) E)
     | (lamb ((S E)*) E)
     | (E E*)
 
 and the semantics are
+- if E is *, then it is the star sort, also called type
 - if E is S, it is a bound variable if S is in argument VARS, otherwise it is a
   name
 - if E is (pi ((S E1)) E2), it is a product binding variable S of type E1 in E2
@@ -63,7 +70,7 @@ and the semantics are
     (symbol
      (case exp
        (:box (error "[box] can't be used in the syntax"))
-       ((:star :*) +star+)
+       (* +star+)
        (t (acond
            ((position exp (env-bound env)) (make-vari it))
            ((pvarsymp exp) (make-pvar exp))
@@ -73,12 +80,15 @@ and the semantics are
                     funid
                     (error "Can't find function identifier ~s" exp))))))))
     (cons
-     (case (car exp)
-       (lamb (destructuring-bind (bindings body) (cdr exp)
-               (parse-binder #'make-abst env bindings body)))
-       (pi (destructuring-bind (bindings body) (cdr exp)
-             (parse-binder #'make-prod env bindings body)))
-       (t (parse-application env exp))))
+     (let ((head (car exp)))
+       (cond
+         ((binder-keyword-p head "LAMB")
+          (destructuring-bind (bindings body) (cdr exp)
+            (parse-binder #'make-abst env bindings body)))
+         ((binder-keyword-p head "PI")
+          (destructuring-bind (bindings body) (cdr exp)
+            (parse-binder #'make-prod env bindings body)))
+         (t (parse-application env exp)))))
     (t (error "Ill formed term expression ~a" exp))))
 
 (defun parse-binder (cons env bindings body)

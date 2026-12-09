@@ -11,5 +11,5 @@
 
 (parachute:define-test ok
   :fix (lol:*env*)
-  (finish (lol:decaxiom! set :*)))
+  (finish (lol:decaxiom! set *)))
 
