@@ -7,7 +7,7 @@
   (decaxiom! x *)
   (decaxiom! y *)
   (decaxiom! z *)
-  (true (starp (parse *env* *)))
+  (true (starp (parse *env* '*)))
   (true (applp (parse *env* '(x y z))))
   (true (applp (parse *env* '((x x) y (x z)))))
   (true (abstp (parse *env* '(lamb ((x *)) x))))
