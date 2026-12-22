@@ -46,19 +46,14 @@
   sign)
 
 (defmethod compile (sign (eq dk-ast:check-eq))
-  (let ((eqm (lpmt-on-lisp.evaluation:eq-modulo
-              sign
-              (dk-ast:check-eq-left eq)
-              (dk-ast:check-eq-right eq))))
+  (let* ((lhs (dk-ast:check-eq-left eq))
+         (rhs (dk-ast:check-eq-right eq))
+         (eqm (lpmt-on-lisp.evaluation:eq-modulo sign lhs rhs)))
     (when (and (not (dk-ast:check-eq-negative eq))
                (not eqm))
-      (error "~%Assertion failed: ~a ≡ ~b"
-             (dk-ast:check-eq-left eq)
-             (dk-ast:check-eq-right eq)))
+      (error "~%Assertion failed: ~a ≡ ~b" lhs rhs))
     (when (and (dk-ast:check-eq-negative eq) eqm)
-      (error "~%Assertion failed: not (~a ≡ ~b)"
-             (dk-ast:check-eq-left eq)
-             (dk-ast:check-eq-right eq))))
+      (error "~%Assertion failed: not (~a ≡ ~b)" lhs rhs)))
   sign)
 
 (defmethod compile (sign (cty dk-ast:check-type))
