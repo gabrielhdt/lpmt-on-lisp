@@ -57,8 +57,8 @@ variables."))
       (format s "~a.~a" m i))))
 
 (defclass appl (term)
-  ((head :type pattern :initarg :head :accessor head)
-   (tail :type pattern :initarg :tail :accessor tail))
+  ((head :type pattern :initarg :head :reader head)
+   (tail :type pattern :initarg :tail :reader tail))
   (:documentation "Application of two terms."))
 
 (defmethod print-object ((te appl) stream)
@@ -149,18 +149,13 @@ lists, in which case they are concatenated."
 (defun make-abst (name domain body)
   (make-instance 'abst :domain domain :body body :bound name))
 
-(defun appl-args (m &optional args)
+(defun spine (m &optional args)
   "Break an application to return the operator and the arguments as a list.  For
-instance, (appl-args (f a b c)) returns (values f '(a b c))"
+instance, (spine (f a b c)) returns (values f '(a b c)). The first value is
+never an application node."
   (if (applp m)
-      (appl-args (head m) (cons (tail m) args))
+      (spine (head m) (cons (tail m) args))
       (values m args)))
-
-(defmacro destructuring-appl ((op args) te &body body)
-  "Bind OP to the operator of application TE and ARGS to the arguments in BODY.
-If TE is not an application, OP is TE and ARGS is `nil'."
-  `(multiple-value-bind (,op ,args) (appl-args ,te)
-     ,@body))
 
 ;;;
 ;;; Syntactic equality

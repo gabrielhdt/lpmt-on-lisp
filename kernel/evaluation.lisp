@@ -92,7 +92,7 @@ Otherwise, `return `nil' and `nil'."
 signature SIG."))
 
 (defmethod whnf (sig (m appl) &optional stk)
-  (destructuring-appl (op args) m
+  (multiple-value-bind (op args) (spine m)
     (whnf sig op (append args stk))))
 
 (defmethod whnf (sig (m abst) &optional stk)
@@ -145,6 +145,6 @@ signature SIG."))
              (snf sig (body te))))
 
 (defmethod snf* (sig (te appl))
-  (destructuring-appl (op args) te
+  (multiple-value-bind (op args) (spine te)
     (make-appl (snf sig op) (snf sig (car args))
                (mapcar (lambda (e) (snf sig e)) (cdr args)))))

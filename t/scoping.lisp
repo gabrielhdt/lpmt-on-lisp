@@ -16,7 +16,7 @@
   (true (prodp (parse *env* '(pi ((x *)) (x y z)))))
   (true (prodp (parse *env* '(pi ((x *) (y *) (z *)) (x y z)))))
   (true (starp (domain (parse *env* '(lamb ((x *)) x)))))
-  (true (destructuring-appl (op args) (parse *env* '((lamb ((x *)) x) (lamb ((x *)) x))) 
+  (true (multiple-value-bind (op args) (spine (parse *env* '((lamb ((x *)) x) (lamb ((x *)) x)))) 
           (and (abstp op) (abstp (car args))
                (starp (domain op))
                (varip (body op)))))

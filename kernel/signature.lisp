@@ -125,7 +125,7 @@ or NIL if NAME is not in SIG."
   "Add the rewrite rule LHS -> RHS to the signature SIG and return the new
 signature. LHS is a pattern and RHS is a term."
   (with-slots (decls name) sig
-    (destructuring-appl (op args) lhs
+    (multiple-value-bind (op args) (spine lhs)
       ;; Sanity check for rule
       (assert (funidp op))
       (let ((rule (make-instance 'rule-decl :op op :lhs args :rhs rhs)))

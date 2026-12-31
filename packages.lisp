@@ -30,7 +30,7 @@
    #:index #:id #:module
    #:bound #:domain #:body
    #:head #:tail
-   #:destructuring-appl
+   #:spine
 
    ;; Functions
    #:funid= #:eqs #:shift #:substit

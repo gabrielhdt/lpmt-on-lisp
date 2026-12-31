@@ -17,7 +17,7 @@ function REC-BINDER takes the current subterm as first argument."
                          (self (domain te))
                          (self (body te))))
                ((applp te)
-                (destructuring-appl (op args) te
+                (multiple-value-bind (op args) (spine te)
                   (funcall rec-appl te (self op)
                            (mapcar #'self args)))))))
     #'self))
